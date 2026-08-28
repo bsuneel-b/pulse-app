@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Pulse — Habit Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c; --surface:#151519; --surface2:#1c1c22; --surface3:#232228;
+    --border:rgba(255,255,255,.08);
+    --text:#f1f0ec; --muted:#8b8a94; --muted2:#5e5d67;
+    --flame:#ff5a36; --flame-dim:rgba(255,90,54,.18);
+    --teal:#33d6b4; --teal-dim:rgba(51,214,180,.18);
+    --amber:#ffb84d; --danger:#ff5c72; --purple:#8c6bff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;display:flex;justify-content:center;min-height:100vh;-webkit-font-smoothing:antialiased;}
+  .app{width:100%;max-width:480px;min-height:100vh;background:radial-gradient(120% 60% at 50% -10%, #17151a 0%, var(--bg) 55%);display:flex;flex-direction:column;position:relative;padding-bottom:92px;overflow-x:hidden;}
+  h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  button{font-family:inherit;}
+
+  header.top{padding:26px 20px 8px;display:flex;align-items:center;justify-content:space-between;}
+  .eyebrow{color:var(--muted2);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;}
+  .greet{font-size:26px;font-weight:700;margin-top:4px;}
+  .greet span{color:var(--flame);}
+  .backbtn{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+
+  .datestrip{display:flex;gap:8px;overflow-x:auto;padding:18px 20px 4px;scrollbar-width:none;}
+  .datestrip::-webkit-scrollbar{display:none;}
+  .daychip{flex:0 0 auto;width:46px;height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--muted);}
+  .daychip .dow{font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
+  .daychip .num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;}
+  .daychip.active{background:var(--flame);border-color:var(--flame);color:#1a0a05;}
+  .daychip.today:not(.active){border-color:var(--flame);color:var(--flame);}
+
+  main{flex:1;padding:6px 20px 20px;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px;}
+  .section-head h3{font-size:15px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em;}
+  .section-head .count{font-size:13px;color:var(--muted2);}
+  .link-btn{background:none;border:none;color:var(--flame);font-size:12px;font-weight:600;cursor:pointer;text-transform:uppercase;letter-spacing:.06em;}
+
+  .ring-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;align-items:center;gap:18px;}
+  .ring{position:relative;width:84px;height:84px;flex:0 0 auto;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;}
+  .ring-stats{flex:1;}
+  .ring-stats .big{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;}
+  .ring-stats .sub{color:var(--muted);font-size:13px;margin-top:2px;}
+  .streak-flame{display:inline-flex;align-items:center;gap:5px;background:var(--flame-dim);color:var(--flame);padding:3px 9px;border-radius:100px;font-size:12px;font-weight:600;margin-top:8px;}
+
+  .habit{display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
+  .habit .icon{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto;}
+  .habit .info{flex:1;min-width:0;}
+  .habit .name{font-weight:600;font-size:15px;}
+  .habit .meta{color:var(--muted);font-size:12px;margin-top:2px;display:flex;gap:6px;align-items:center;}
+  .check{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;background:transparent;}
+  .check.done{background:var(--teal);border-color:var(--teal);}
+  .check svg{width:15px;height:15px;opacity:0;transition:.15s;}
+  .check.done svg{opacity:1;}
+  .empty{text-align:center;color:var(--muted2);font-size:13px;padding:36px 10px;border:1px dashed var(--border);border-radius:var(--radius);}
+
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
+  .statgrid.four{grid-template-columns:1fr 1fr;}
+  .statcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  .statcard .val{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;}
+  .statcard .lbl{color:var(--muted);font-size:12px;margin-top:3px;display:flex;align-items:center;gap:5px;}
+
+  .filterrow{display:flex;gap:8px;margin-bottom:16px;}
+  .filterchip{background:var(--surface);border:1px solid var(--border);color:var(--flame);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex:1;justify-content:center;}
+  select.filterselect{background:transparent;border:none;color:var(--flame);font-size:13px;font-weight:600;font-family:inherit;width:100%;text-align:center;}
+  select.filterselect option{background:var(--surface2);color:var(--text);}
+
+  .bars{display:flex;align-items:flex-end;gap:8px;height:90px;margin:14px 0 4px;}
+  .bar{flex:1;background:linear-gradient(180deg,var(--flame),var(--amber));border-radius:6px 6px 3px 3px;min-height:4px;position:relative;}
+  .bars-labels{display:flex;gap:8px;}
+  .bars-labels span{flex:1;text-align:center;font-size:10px;color:var(--muted2);}
+
+  .rangebtns{display:flex;gap:6px;margin-top:12px;}
+  .rangebtn{flex:1;text-align:center;padding:8px 0;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:11px;color:var(--muted);cursor:pointer;font-weight:600;}
+  .rangebtn.sel{background:var(--flame);color:#1a0a05;border-color:var(--flame);}
+
+  .stackbar{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:10px 0 10px;background:var(--surface2);}
+  .stackbar > div{height:100%;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend i{width:8px;height:8px;border-radius:3px;display:inline-block;}
+
+  .dotgrid-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;cursor:pointer;}
+  .dotgrid-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+  .dotgrid-head .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .dotgrid-head .nm{font-weight:600;font-size:14px;flex:1;}
+  .dotgrid-head .pct{font-size:12px;color:var(--muted);}
+  .dots{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;}
+  .dot{aspect-ratio:1;border-radius:3px;background:var(--surface2);}
+
+  .habit-manage{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:10px;cursor:pointer;}
+  .habit-manage .icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .habit-manage .info{flex:1;}
+  .habit-manage .name{font-weight:600;font-size:14px;}
+  .habit-manage .days{color:var(--muted);font-size:11px;margin-top:2px;}
+  .iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);}
+  .iconbtn:active{transform:scale(.94);}
+
+  nav.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(15,15,18,.92);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:10px 10px calc(10px + env(safe-area-inset-bottom));z-index:20;}
+  .navbtn{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted2);background:none;border:none;font-size:10px;cursor:pointer;padding:4px 10px;}
+  .navbtn.active{color:var(--flame);}
+  .navbtn svg{width:21px;height:21px;}
+  .fab{width:50px;height:50px;border-radius:50%;background:linear-gradient(145deg,var(--flame),#e0431f);border:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;cursor:pointer;margin-top:-26px;box-shadow:0 8px 20px rgba(255,90,54,.35);}
+  .fab:active{transform:scale(.94);}
+
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .sheet-backdrop.open{display:flex;}
+  .sheet{width:100%;max-width:480px;background:var(--surface);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;border:1px solid var(--border);border-bottom:none;}
+  .sheet-handle{width:36px;height:4px;background:var(--border);border-radius:10px;margin:0 auto 16px;}
+  .sheet h2{font-size:19px;margin-bottom:16px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+  .field input[type=text],.field input[type=date],.field input[type=time]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-family:'Inter';font-size:15px;}
+  .field input:focus{outline:2px solid var(--flame);outline-offset:0;}
+  .iconrow,.colorrow{display:flex;flex-wrap:wrap;gap:8px;}
+  .pick{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);border:2px solid transparent;cursor:pointer;}
+  .pick.sel{border-color:var(--flame);}
+  .colorpick{width:32px;height:32px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+  .colorpick.sel{border-color:#fff;}
+  .dayrow{display:flex;gap:6px;}
+  .daybtn{flex:1;padding:10px 0;text-align:center;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--muted);cursor:pointer;}
+  .daybtn.sel{background:var(--flame);border-color:var(--flame);color:#1a0a05;font-weight:700;}
+  .repeattoggle{display:flex;gap:8px;margin-bottom:10px;}
+  .rtbtn{flex:1;text-align:center;padding:10px 0;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:13px;color:var(--muted);cursor:pointer;font-weight:600;}
+  .rtbtn.sel{background:var(--flame);color:#1a0a05;border-color:var(--flame);}
+  .stepper{display:flex;align-items:center;gap:14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;width:fit-content;}
+  .stepbtn{width:28px;height:28px;border-radius:50%;background:var(--surface3);border:none;color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .steplabel{font-family:'Space Grotesk';font-weight:700;font-size:15px;min-width:70px;text-align:center;}
+  .timerow{display:flex;gap:8px;}
+  .timerow input{flex:1;}
+  .addbtn{background:var(--flame-dim);color:var(--flame);border:none;border-radius:12px;padding:0 16px;font-weight:700;cursor:pointer;font-size:13px;}
+  .chiplist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:6px 8px 6px 12px;font-size:12px;color:var(--text);}
+  .chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;}
+  .todrow{display:flex;gap:8px;}
+  .todbtn{flex:1;text-align:center;padding:11px 0;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--muted);cursor:pointer;font-weight:600;}
+  .todbtn.sel{background:var(--teal-dim);color:var(--teal);border-color:var(--teal);}
+  .checklistrow{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;}
+  .checklistrow button{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;}
+  .primary-btn{width:100%;background:var(--flame);color:#1a0a05;border:none;border-radius:14px;padding:15px;font-weight:700;font-size:15px;cursor:pointer;font-family:'Space Grotesk';margin-top:6px;}
+  .ghost-btn{width:100%;background:transparent;color:var(--danger);border:1px solid var(--border);border-radius:14px;padding:13px;font-weight:600;font-size:14px;cursor:pointer;margin-top:10px;}
+  .ghost-btn.neutral{color:var(--amber);}
+
+  .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1e1e24;border:1px solid var(--border);padding:11px 18px;border-radius:100px;font-size:13px;color:var(--text);z-index:60;opacity:0;transition:.25s;pointer-events:none;max-width:88%;text-align:center;}
+  .toast.show{opacity:1;}
+
+  .settings-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+  .settings-block h4{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .settings-block p{font-size:13px;color:var(--muted);line-height:1.6;margin:0;}
+  .settings-block button.link-row{width:100%;text-align:left;background:none;border:none;color:var(--text);font-size:14px;font-weight:600;padding:4px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* detail page */
+  .detail-tabs{display:flex;gap:22px;border-bottom:1px solid var(--border);margin:18px 0 18px;padding:0 2px;}
+  .dtab{padding-bottom:10px;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;}
+  .dtab.active{color:var(--flame);border-color:var(--flame);}
+  .streakcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;text-align:center;margin-bottom:14px;}
+  .streakcard .flameemoji{font-size:38px;}
+  .streakcard .num{font-family:'Space Grotesk';font-size:30px;font-weight:700;color:var(--flame);margin-top:2px;}
+  .streakcard .sub{color:var(--muted);font-size:12px;margin-top:6px;}
+  .weekchips{display:flex;justify-content:space-between;margin-top:16px;}
+  .weekchip{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted2);}
+  .wcircle{width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .wcircle.done{background:var(--flame);color:#1a0a05;}
+  .linechart{width:100%;height:140px;}
+
+  .hexgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;}
+  .hex{aspect-ratio:0.87;clip-path:polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);background:linear-gradient(160deg,#2a2f45,#171a26);display:flex;align-items:center;justify-content:center;position:relative;border:2px solid var(--surface3);}
+  .hex.unlocked{background:linear-gradient(160deg,#3a4d8f,#141c33);border-color:var(--flame);box-shadow:0 0 16px rgba(255,90,54,.25);}
+  .hex .n{font-family:'Space Grotesk';font-weight:700;font-size:22px;color:#fff;}
+  .hex .lockicon{font-size:18px;opacity:.5;}
+  .hexlabel{text-align:center;font-size:11px;color:var(--muted);margin-top:8px;font-weight:600;}
+  .hexcell{display:flex;flex-direction:column;align-items:center;}
+
+  .achieve-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:80;padding:30px;}
+  .achieve-backdrop.open{display:flex;}
+  .achieve-card{background:linear-gradient(165deg,#3a2a6b,#1a1230);border:1px solid rgba(140,107,255,.4);border-radius:24px;padding:30px 24px;text-align:center;max-width:340px;position:relative;overflow:hidden;}
+  .achieve-card .trophy{font-size:34px;}
+  .achieve-card h3{font-size:18px;margin:10px 0 4px;}
+  .achieve-card .badge{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #a48bff, #6238d6);margin:16px auto;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 10px 30px rgba(140,107,255,.5);}
+  .achieve-card p{color:#c9c1e8;font-size:13px;margin:6px 0 20px;}
+  .achieve-card button{width:100%;background:var(--purple);color:#fff;border:none;border-radius:14px;padding:14px;font-weight:700;cursor:pointer;font-family:'Space Grotesk';}
+
+  .confetti-piece{position:fixed;top:40%;width:8px;height:14px;z-index:90;pointer-events:none;border-radius:2px;}
+
+  /* ---- mode switcher + calorie tracker additions ---- */
+  .modeswitch{display:flex;gap:8px;padding:18px 20px 4px;}
+  .modebtn{flex:1;text-align:center;padding:11px 0;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:.15s;}
+  .modebtn.sel{background:var(--flame);color:#1a0a05;border-color:var(--flame);}
+  .modebtn.sel.cal{background:var(--amber);border-color:var(--amber);color:#2b1a02;}
+  .meal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;}
+  .meal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
+  .meal-head .mh-left{display:flex;align-items:center;gap:11px;}
+  .meal-head .mh-icon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+  .meal-head .mh-name{font-weight:600;font-size:14px;}
+  .meal-head .mh-count{color:var(--muted);font-size:11.5px;margin-top:1px;}
+  .meal-body{padding:0 16px 14px;display:none;}
+  .meal-body.open{display:block;}
+  .food-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--border);}
+  .food-row .fname{font-size:13.5px;font-weight:500;}
+  .food-row .fmacros{color:var(--muted2);font-size:11px;margin-top:1px;}
+  .food-row .fcal{color:var(--muted);font-size:13px;margin-right:10px;}
+  .food-row .fdel{background:none;border:none;color:var(--muted2);cursor:pointer;}
+  .dash-add{width:100%;margin-top:8px;padding:10px 0;border-radius:12px;border:1px dashed var(--border);background:none;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .waterdots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .waterdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface3);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .waterdot.filled{background:var(--teal);border-color:var(--teal);}
+  .waterbtns{display:flex;gap:8px;}
+  .waterbtns button{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-weight:700;cursor:pointer;}
+  .presetgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .presetbtn{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);font-size:13px;cursor:pointer;color:var(--text);text-align:left;}
+  .presetbtn.sel{border-color:var(--purple);background:rgba(140,107,255,.15);}
+  .segbtns{display:flex;gap:8px;margin-bottom:14px;}
+  .segbtn{flex:1;text-align:center;padding:9px 0;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;}
+  .segbtn.sel{background:var(--amber);color:#2b1a02;border-color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+
+  <div class="modeswitch">
+    <div class="modebtn sel" id="modeHabitsBtn">🔥 Habits</div>
+    <div class="modebtn" id="modeCalBtn">🍽 Calories</div>
+  </div>
+
+  <div id="habitsRoot">
+  <header class="top" id="topHeader">
+    <div>
+      <div class="eyebrow">Pulse</div>
+      <div class="greet">Keep the <span>streak</span> alive</div>
+    </div>
+  </header>
+
+  <div class="datestrip" id="datestrip"></div>
+
+  <main>
+    <div class="view active" id="view-today">
+      <div class="ring-card">
+        <div class="ring">
+          <svg width="84" height="84" viewBox="0 0 84 84">
+            <circle cx="42" cy="42" r="36" fill="none" stroke="#232228" stroke-width="8"/>
+            <circle id="ringProgress" cx="42" cy="42" r="36" fill="none" stroke="#ff5a36" stroke-width="8" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"/>
+          </svg>
+          <div class="pct" id="ringPct">0%</div>
+        </div>
+        <div class="ring-stats">
+          <div class="big" id="todayCountLbl">0 of 0 done</div>
+          <div class="sub" id="todayDateLbl">—</div>
+          <div class="streak-flame">🔥 <span id="bestStreakLbl">0</span> day best streak</div>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Today's report</h3></div>
+      <div id="reportCard" style="margin-bottom:14px;"><div class="empty" style="padding:16px;">Loading…</div></div>
+
+      <div class="section-head"><h3>Mandatory today</h3><span class="count" id="mandatoryCountLbl">0/0</span></div>
+      <div class="statcard" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;" id="mandatoryPctLbl">—</span>
+          <span style="color:var(--muted2);font-size:11.5px;" id="mandatoryDateLbl">—</span>
+        </div>
+        <div style="height:8px;background:var(--surface2);border-radius:8px;overflow:hidden;">
+          <div id="mandatoryBar" style="height:8px;width:0%;background:linear-gradient(90deg,#ff5a36,#ffb84d);border-radius:8px;transition:width .3s;"></div>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Goals</h3><button class="link-btn" id="addGoalBtn">+ ADD</button></div>
+      <div id="goalsList" style="margin-bottom:6px;"></div>
+
+      <div class="section-head"><h3>Scheduled</h3><span class="count" id="todayHabitCount">0 habits</span></div>
+      <div id="todayList"></div>
+    </div>
+
+    <div class="view" id="view-stats">
+      <div class="filterrow">
+        <div class="filterchip">
+          <select class="filterselect" id="rangeFilter">
+            <option value="7">Last 7 days</option>
+            <option value="28" selected>Last 28 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </div>
+        <div class="filterchip">
+          <select class="filterselect" id="habitFilter"><option value="all">All Habits</option></select>
+        </div>
+      </div>
+
+      <div class="statgrid four">
+        <div class="statcard"><div class="val" id="statAvgScore">0%</div><div class="lbl">Avg daily score</div></div>
+        <div class="statcard"><div class="val" id="statTotalCheckins">0</div><div class="lbl">Total check-ins</div></div>
+        <div class="statcard"><div class="val" id="statPerfectDays">0</div><div class="lbl">Perfect days</div></div>
+        <div class="statcard"><div class="val" id="statMissedDays">0</div><div class="lbl">Missed days</div></div>
+      </div>
+
+      <div class="section-head"><h3>Weekly rhythm</h3><span class="count">Avg % by weekday</span></div>
+      <div class="statcard">
+        <div class="bars" id="weekBars"></div>
+        <div class="bars-labels" id="weekLabels"></div>
+      </div>
+
+      <div class="section-head"><h3>Consistency</h3><span class="count" id="consistPct">0%</span></div>
+      <div class="statcard">
+        <svg class="linechart" id="lineChart" viewBox="0 0 300 120" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="section-head"><h3>Performance</h3><span class="count">Nothing / Partial / Perfect</span></div>
+      <div class="statcard">
+        <div class="stackbar" id="perfBar"></div>
+        <div class="legend">
+          <span><i style="background:var(--surface3)"></i> <span id="lblNothing">0 Nothing</span></span>
+          <span><i style="background:var(--amber)"></i> <span id="lblPartial">0 Partial</span></span>
+          <span><i style="background:var(--teal)"></i> <span id="lblPerfect">0 Perfect</span></span>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Streak grids</h3><span class="count">Last 14 days · tap a habit</span></div>
+      <div id="dotgrids"></div>
+    </div>
+
+    <div class="view" id="view-habits">
+      <div class="section-head"><h3>Your habits</h3><span class="count" id="habitCount">0</span></div>
+      <div id="habitManageList"></div>
+    </div>
+
+    <div class="view" id="view-detail">
+      <div class="detail-tabs">
+        <div class="dtab active" data-dtab="progress">Progress</div>
+        <div class="dtab" data-dtab="notes">About</div>
+      </div>
+      <div id="detailProgress">
+        <div class="streakcard">
+          <div class="flameemoji" id="dFlame">🔥</div>
+          <div class="num" id="dStreakNum">0</div>
+          <div class="sub">day streak</div>
+          <div class="sub" id="dStreakMsg" style="margin-top:10px;">Keep that spark alive!</div>
+          <div class="weekchips" id="dWeekChips"></div>
+        </div>
+        <div class="statgrid">
+          <div class="statcard"><div class="val" id="dComplete">0</div><div class="lbl">✓ Complete</div></div>
+          <div class="statcard"><div class="val" id="dFailed">0</div><div class="lbl">✕ Missed</div></div>
+        </div>
+        <div class="section-head"><h3>Streak grid</h3><span class="count">Last 14 days</span></div>
+        <div class="statcard"><div class="dots" id="dDots"></div></div>
+        <div class="ghost-btn neutral" id="dResetStreakBtn" style="text-align:center;">Reset streak</div>
+      </div>
+      <div id="detailAbout" style="display:none;">
+        <div class="settings-block"><h4>Goal</h4><p id="aGoal">—</p></div>
+        <div class="settings-block"><h4>Repeats on</h4><p id="aDays">—</p></div>
+        <div class="settings-block"><h4>Times per day</h4><p id="aTimes">—</p></div>
+        <div class="settings-block"><h4>Reminders</h4><p id="aReminders">—</p></div>
+        <div class="settings-block"><h4>Shown on</h4><p id="aTod">—</p></div>
+        <div class="settings-block"><h4>Checklist</h4><p id="aChecklist">—</p></div>
+        <div class="settings-block"><h4>Duration</h4><p id="aDuration">—</p></div>
+        <button class="iconbtn" style="width:100%;border-radius:14px;padding:13px;" id="dEditBtn">✎ Edit habit</button>
+      </div>
+    </div>
+
+    <div class="view" id="view-milestones">
+      <div class="section-head"><h3>Milestone gallery</h3><span class="count" id="msCount">0 unlocked</span></div>
+      <div class="hexgrid" id="hexGrid"></div>
+    </div>
+
+    <div class="view" id="view-settings">
+      <div class="settings-block">
+        <h4>Connection</h4>
+        <p><span class="status-dot" id="connDot" style="background:var(--muted2)"></span><span id="connStatus">Not connected</span></p>
+      </div>
+      <div class="settings-block">
+        <button class="link-row" id="openMilestones">🏆 Milestone gallery <span>›</span></button>
+      </div>
+      <div class="settings-block">
+        <h4>Data source</h4>
+        <p>Reads and writes through your own Pulse API (Node.js + MongoDB, deployed on Vercel). Set <code>API_BASE</code> at the top of index.html to your deployed API's base URL, then reload.</p>
+      </div>
+      <div class="settings-block">
+        <h4>About</h4>
+        <p>Pulse v2 — habit &amp; streak tracker. All data lives in your own Sheet.</p>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom">
+    <button class="navbtn active" data-view="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>Today</button>
+    <button class="navbtn" data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Stats</button>
+    <button class="fab" id="fabAdd">+</button>
+    <button class="navbtn" data-view="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Habits</button>
+    <button class="navbtn" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+  </nav>
+  </div><!-- /habitsRoot -->
+
+  <div id="calRoot" style="display:none;">
+    <header class="top">
+      <div><div class="eyebrow">Fuel</div><div class="greet">Today's <span style="color:var(--amber)">intake</span></div></div>
+      <button class="backbtn" id="calSettingsBtn">⚙</button>
+    </header>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 20px 4px;">
+      <button class="iconbtn" id="calPrevDay">‹</button>
+      <div class="mono" id="calDateLbl" style="font-weight:700;font-size:14px;min-width:110px;text-align:center;">Today</div>
+      <button class="iconbtn" id="calNextDay">›</button>
+    </div>
+
+    <main>
+      <div class="view active" id="calview-diary">
+        <div class="ring-card">
+          <div class="ring">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="36" fill="none" stroke="#232228" stroke-width="8"/>
+              <circle id="calRingProgress" cx="42" cy="42" r="36" fill="none" stroke="var(--amber)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"/>
+            </svg>
+            <div class="pct" id="calRingLbl" style="font-size:16px;">0</div>
+          </div>
+          <div class="ring-stats">
+            <div class="big" id="calRemainingLbl">0 remaining</div>
+            <div class="sub" id="calBreakdownLbl">Goal 0 · Food 0 · Exercise 0</div>
+          </div>
+        </div>
+
+        <div class="statgrid three" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px;" id="macroGrid"></div>
+
+        <div class="section-head"><h3>Meals</h3></div>
+        <div id="mealSections"></div>
+
+        <div class="section-head"><h3>Exercise</h3><button class="link-btn" id="addExerciseBtn">+ ADD</button></div>
+        <div class="meal-card" style="padding:14px 16px;" id="exerciseCard"></div>
+
+        <div class="section-head"><h3>Water</h3><span class="count" id="waterCountLbl">0/8 glasses</span></div>
+        <div class="meal-card" style="padding:14px 16px;">
+          <div class="waterdots" id="waterDots"></div>
+          <div class="waterbtns">
+            <button id="waterMinus">− 250ml</button>
+            <button id="waterPlus" style="background:var(--teal-dim);color:var(--teal);border-color:var(--teal);">+ 250ml</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="calview-insights">
+        <div class="segbtns">
+          <div class="segbtn sel" data-period="week">This week</div>
+          <div class="segbtn" data-period="month">This month</div>
+        </div>
+        <div class="statgrid" id="insightSummary"></div>
+        <div class="section-head"><h3>Consumed vs burned</h3></div>
+        <div class="statcard">
+          <div class="bars" id="insightBars"></div>
+          <div class="bars-labels" id="insightBarLabels"></div>
+          <div class="legend" style="margin-top:10px;">
+            <span><i style="background:var(--amber)"></i>Consumed</span>
+            <span><i style="background:var(--purple)"></i>Burned</span>
+          </div>
+        </div>
+        <div class="section-head"><h3>Macro split</h3></div>
+        <div class="statcard" id="macroSplitCard"></div>
+        <div class="section-head"><h3>Weight</h3><button class="link-btn" id="logWeightBtn">+ LOG</button></div>
+        <div class="statcard" id="weightCard"></div>
+      </div>
+    </main>
+
+    <nav class="bottom" style="max-width:480px;">
+      <button class="navbtn active" data-calview="diary">🍽<br>Diary</button>
+      <button class="navbtn" data-calview="insights">📈<br>Insights</button>
+    </nav>
+  </div><!-- /calRoot -->
+</div>
+
+<div class="sheet-backdrop" id="foodSheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="foodSheetTitle">Add food</h2>
+    <div class="field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Grilled chicken"></div>
+    <div class="field"><label>Calories</label><input type="text" inputmode="numeric" id="foodCal" placeholder="0"></div>
+    <div style="display:flex;gap:10px;">
+      <div class="field" style="flex:1;"><label>Protein (g)</label><input type="text" inputmode="numeric" id="foodProtein" placeholder="0"></div>
+      <div class="field" style="flex:1;"><label>Carbs (g)</label><input type="text" inputmode="numeric" id="foodCarbs" placeholder="0"></div>
+      <div class="field" style="flex:1;"><label>Fat (g)</label><input type="text" inputmode="numeric" id="foodFat" placeholder="0"></div>
+    </div>
+    <button class="primary-btn" id="saveFoodBtn">Add food</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="exerciseSheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2>Log exercise</h2>
+    <div class="field">
+      <label>Activity</label>
+      <div class="presetgrid" id="exPresetGrid"></div>
+    </div>
+    <div class="field"><label>Duration (minutes)</label><input type="text" inputmode="numeric" id="exMinutes" value="30"></div>
+    <div class="settings-block" style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="color:var(--muted);font-size:13px;">Estimated burn</span>
+      <span class="mono" id="exCalPreview" style="color:var(--purple);font-weight:700;font-size:16px;">0 cal</span>
+    </div>
+    <button class="primary-btn" id="saveExerciseBtn" style="background:var(--purple);color:#fff;">Log exercise</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="calSettingsBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="calSettingsTitle">Set up your goal</h2>
+    <div style="display:flex;gap:10px;">
+      <div class="field" style="flex:1;"><label>Age</label><input type="text" inputmode="numeric" id="pfAge" placeholder="28"></div>
+      <div class="field" style="flex:1;"><label>Height (cm)</label><input type="text" inputmode="numeric" id="pfHeight" placeholder="170"></div>
+      <div class="field" style="flex:1;"><label>Weight (kg)</label><input type="text" inputmode="numeric" id="pfWeight" placeholder="65"></div>
+    </div>
+    <div class="field">
+      <label>Sex</label>
+      <div class="repeattoggle">
+        <div class="rtbtn sel" id="pfFemaleBtn">Female</div>
+        <div class="rtbtn" id="pfMaleBtn">Male</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Activity level</label>
+      <select class="filterselect" id="pfActivity" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left;color:var(--text);"></select>
+    </div>
+    <div class="field">
+      <label>Goal</label>
+      <select class="filterselect" id="pfGoal" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left;color:var(--text);"></select>
+    </div>
+    <div class="settings-block" style="background:var(--flame-dim);">
+      <p style="color:var(--text);">Suggested goal: <b id="pfSuggested" class="mono">—</b> cal/day</p>
+    </div>
+    <div class="field">
+      <label>Daily calorie goal — set your own or use the suggestion</label>
+      <input type="text" inputmode="numeric" id="pfCustomGoal" placeholder="Suggested value">
+    </div>
+    <div class="field"><label>Daily water goal (ml)</label><input type="text" inputmode="numeric" id="pfWaterGoal" placeholder="2000"></div>
+    <button class="primary-btn" id="saveProfileBtn" style="background:var(--amber);">Save & continue</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="weightSheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2>Log weight</h2>
+    <div class="field"><label>Weight (kg)</label><input type="text" inputmode="decimal" id="weightInput" placeholder="65"></div>
+    <button class="primary-btn" id="saveWeightBtn" style="background:var(--amber);">Save weight</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="sheetTitle">New habit</h2>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="habitName" placeholder="e.g. Write in Journal">
+    </div>
+    <div class="field">
+      <label>Type</label>
+      <div class="repeattoggle" id="typeRow" style="gap:6px;">
+        <div class="rtbtn" data-type="mandatory" style="flex:1;">🔒 Mandatory</div>
+        <div class="rtbtn sel" data-type="building" style="flex:1;">🌱 Building</div>
+        <div class="rtbtn" data-type="task" style="flex:1;">📝 Task</div>
+      </div>
+      <p style="color:var(--muted2);font-size:11.5px;margin-top:6px;line-height:1.4;">Mandatory = must be done daily, tracked separately with its own completion %. Building = a habit you're forming. Task = flexible, one-off.</p>
+    </div>
+    <div class="field">
+      <label>Icon</label>
+      <div class="iconrow" id="iconRow"></div>
+    </div>
+    <div class="field">
+      <label>Color</label>
+      <div class="colorrow" id="colorRow"></div>
+    </div>
+    <div class="field">
+      <label>Repeat</label>
+      <div class="repeattoggle">
+        <div class="rtbtn sel" id="rtEveryday">Every day</div>
+        <div class="rtbtn" id="rtCustom">Custom days</div>
+      </div>
+      <div class="dayrow" id="dayRow" style="display:none;"></div>
+    </div>
+    <div class="field">
+      <label>Times per day</label>
+      <div class="stepper">
+        <button class="stepbtn" id="tppMinus">−</button>
+        <div class="steplabel" id="tppLabel">1 time</div>
+        <button class="stepbtn" id="tppPlus">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Remind me at</label>
+      <div class="timerow">
+        <input type="time" id="reminderInput" value="10:00">
+        <button class="addbtn" id="addReminderBtn">+ Add</button>
+      </div>
+      <div class="chiplist" id="reminderList"></div>
+    </div>
+    <div class="field">
+      <label>Show on</label>
+      <div class="todrow" id="todRow">
+        <div class="todbtn" data-tod="morning">Morning</div>
+        <div class="todbtn" data-tod="afternoon">Afternoon</div>
+        <div class="todbtn sel" data-tod="evening">Evening</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Checklist</label>
+      <div id="checklistItems"></div>
+      <div class="timerow">
+        <input type="text" id="checklistInput" placeholder="Add a sub-task">
+        <button class="addbtn" id="addChecklistBtn">+ Add</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Goal (optional)</label>
+      <input type="text" id="habitGoal" placeholder="e.g. 8 glasses">
+    </div>
+    <div class="field">
+      <label>Start from</label>
+      <input type="date" id="startDate">
+    </div>
+    <div class="field">
+      <label>End</label>
+      <div class="repeattoggle">
+        <div class="rtbtn sel" id="endNever">Never end</div>
+        <div class="rtbtn" id="endOn">End on date</div>
+      </div>
+      <input type="date" id="endDate" style="display:none;margin-top:10px;">
+    </div>
+    <button class="primary-btn" id="saveHabitBtn">Save</button>
+    <button class="ghost-btn" id="deleteHabitBtn" style="display:none;">Delete habit</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="goalSheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="goalSheetTitle">New goal</h2>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="goalName" placeholder="e.g. Mandatory tasks done">
+    </div>
+    <div class="field">
+      <label>Tracks</label>
+      <select id="goalMetric" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:14px;">
+        <option value="mandatoryPct">Mandatory task completion (%)</option>
+        <option value="habitsPct">All habits completion (%)</option>
+        <option value="custom">Custom — I'll update it manually</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Target</label>
+      <input type="text" inputmode="numeric" id="goalTarget" placeholder="e.g. 100">
+    </div>
+    <div class="field">
+      <label>Unit (optional)</label>
+      <input type="text" id="goalUnit" placeholder="e.g. %, pages, km">
+    </div>
+    <div class="field">
+      <label>Color</label>
+      <div class="colorrow" id="goalColorRow"></div>
+    </div>
+    <button class="primary-btn" id="saveGoalBtn">Save goal</button>
+    <button class="ghost-btn" id="deleteGoalBtn" style="display:none;">Delete goal</button>
+  </div>
+</div>
+
+<div class="achieve-backdrop" id="achieveBackdrop">
+  <div class="achieve-card">
+    <div class="trophy">🏆</div>
+    <h3>Achievement Unlocked!</h3>
+    <div class="badge" id="achieveBadgeIcon">⭐</div>
+    <h3 id="achieveTitle">Milestone</h3>
+    <p id="achieveDesc">Nice work.</p>
+    <button id="achieveOkBtn">Awesome!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CONFIG ============ */
+// Paste the base URL of your deployed Pulse API here once it's live, e.g.
+// "https://pulse-api-yourname.vercel.app/api" (see the pulse-api project README).
+const API_BASE = "https://pulse-api-virid.vercel.app/api";
+/* ================================= */
+
+const ICONS = ['💧','📖','🧘','🏃','🏋️','😴','🥗','✍️','🎸','🚶','☀️','🧹','🎯','💊','🧠','🚴'];
+const COLORS = ['#ff5a36','#33d6b4','#ffb84d','#8c6bff','#ff5c9e','#4dc9ff','#a3e635','#ff8a5c'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MILESTONES = [1,3,5,10,20,30,40,50,75,100,150,200,250,300,400,500,600,700];
+
+let habits = [], logs = [];
+let selectedDate = fmtDate(new Date());
+let editingId = null, viewingHabitId = null, detailTab='progress';
+let selIcon=ICONS[0], selColor=COLORS[0], selDays=[0,1,2,3,4,5,6], repeatMode='everyday';
+let selTimesPerDay=1, selReminders=[], selTimeOfDay=['evening'], selChecklist=[];
+let selStart = todayStr(), endMode='never', selEnd='';
+let selType = 'building';
+let statsRange = 28, statsHabitFilter = 'all';
+
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function todayStr(){ return fmtDate(new Date()); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+function confettiBurst(){
+  const palette=['#ff5a36','#ffb84d','#33d6b4','#8c6bff','#ff5c9e','#4dc9ff'];
+  for(let i=0;i<26;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    const x = 50 + (Math.random()*40-20);
+    p.style.left = x+'vw';
+    p.style.background = palette[Math.floor(Math.random()*palette.length)];
+    p.style.transform = `rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(p);
+    const dx = (Math.random()*200-100);
+    const dur = 900+Math.random()*700;
+    p.animate([
+      {transform:`translate(0,0) rotate(0deg)`, opacity:1},
+      {transform:`translate(${dx}px, ${300+Math.random()*260}px) rotate(${360+Math.random()*360}deg)`, opacity:0}
+    ], {duration:dur, easing:'cubic-bezier(.2,.6,.4,1)'});
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------- API ---------- */
+function apiConnected(){ return API_BASE && !API_BASE.includes('PASTE_YOUR'); }
+
+async function apiFetch(path, opts){
+  const res = await fetch(API_BASE + path, {
+    headers: {'Content-Type':'application/json'},
+    ...opts,
+  });
+  if(!res.ok){
+    const body = await res.json().catch(()=>({}));
+    throw new Error(body.error || ('Request failed: ' + res.status));
+  }
+  if(res.status === 204) return null;
+  return res.json();
+}
+
+async function fetchHabits(){ return apiFetch('/habits'); }
+async function fetchAllLogs(){ return apiFetch('/habits/logs'); }
+async function createHabitApi(payload){ return apiFetch('/habits', {method:'POST', body:JSON.stringify(payload)}); }
+async function updateHabitApi(id, payload){ return apiFetch('/habits/'+id, {method:'PUT', body:JSON.stringify(payload)}); }
+async function deleteHabitApi(id){ return apiFetch('/habits/'+id, {method:'DELETE'}); }
+async function toggleLogApi(habitId, date){ return apiFetch('/habits/'+habitId+'/log', {method:'POST', body:JSON.stringify({date})}); }
+
+async function syncFromServer(){
+  if(!apiConnected()){ renderAll(); return; }
+  try{
+    const [rawHabits, rawLogs] = await Promise.all([fetchHabits(), fetchAllLogs()]);
+    habits = rawHabits.map(h=>({...h, id:h._id}));
+    logs = rawLogs.flatMap(l=> l.completedHabitIds.map(habitId=>({habitId, date:l.date, done:true, count:1})));
+  } catch(err){
+    toast('Sync failed: ' + err.message);
+  }
+  renderAll();
+}
+function demoData(){
+  const today = new Date();
+  const mk=(n,i,c,days,goal,type)=>({id:'h_'+n,name:n,icon:i,color:c,days:days.join(','),goal,timesPerDay:1,reminders:'20:00',timeOfDay:'evening',checklist:'',startDate:'',endDate:'',streakResetAt:'',createdAt:'',type:type||'building'});
+  const dh=[
+    mk('Write in Journal','📖','#4dc9ff',[0,1,2,3,4,5,6],'','building'),
+    mk('Morning run','🏃','#ff5a36',[1,3,5],'5km','task'),
+    mk('Drink water','💧','#33d6b4',[0,1,2,3,4,5,6],'8 glasses','mandatory'),
+    mk('Meditate','🧘','#ffb84d',[1,2,3,4,5],'10 min','mandatory'),
+  ];
+  const dl=[];
+  for(let i=0;i<30;i++){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    const ds=fmtDate(d);
+    dh.forEach(h=>{ if(Math.random()>0.3) dl.push({habitId:h.id, date:ds, done:true, count:1}); });
+  }
+  return {ok:true, habits:dh, logs:dl};
+}
+
+/* ---------- helpers ---------- */
+function habitDays(h){ return String(h.days||'').split(',').filter(x=>x!=='').map(Number); }
+function habitReminders(h){ return String(h.reminders||'').split(',').filter(x=>x); }
+function habitTod(h){ return String(h.timeOfDay||'').split(',').filter(x=>x); }
+function habitChecklist(h){ return String(h.checklist||'').split('|').filter(x=>x); }
+function scheduledOn(h, dateStr){
+  if(h.startDate && dateStr < h.startDate) return false;
+  if(h.endDate && dateStr > h.endDate) return false;
+  const d = new Date(dateStr+'T00:00:00');
+  return habitDays(h).includes(d.getDay());
+}
+function isDone(habitId, dateStr){
+  return logs.some(l=> l.habitId===habitId && l.date===dateStr && (l.done===true||l.done==='TRUE'||l.done==='true'));
+}
+function streakFor(habitId){
+  const h = habits.find(x=>x.id===habitId);
+  let streak=0, d=new Date();
+  while(true){
+    const ds = fmtDate(d);
+    if(h && h.streakResetAt && ds <= h.streakResetAt) break;
+    if(h && scheduledOn(h, ds)){
+      if(isDone(habitId, ds)) streak++; else break;
+    }
+    d.setDate(d.getDate()-1);
+    if(streak>1000) break;
+  }
+  return streak;
+}
+function totalCompletions(){ return logs.filter(l=> l.done===true||l.done==='TRUE'||l.done==='true').length; }
+
+/* ---------- date strip ---------- */
+function renderDateStrip(){
+  const el = document.getElementById('datestrip');
+  el.innerHTML='';
+  const today = new Date();
+  for(let i=-3;i<=3;i++){
+    const d = new Date(today); d.setDate(d.getDate()+i);
+    const ds = fmtDate(d);
+    const chip = document.createElement('div');
+    chip.className = 'daychip' + (ds===selectedDate?' active':'') + (ds===todayStr()?' today':'');
+    chip.innerHTML = `<div class="dow">${DAYS[d.getDay()]}</div><div class="num">${d.getDate()}</div>`;
+    chip.onclick = ()=>{ selectedDate=ds; renderAll(); };
+    el.appendChild(chip);
+  }
+}
+
+/* ---------- today ---------- */
+function renderToday(){
+  const scheduled = habits.filter(h=>scheduledOn(h, selectedDate));
+  const doneCount = scheduled.filter(h=>isDone(h.id, selectedDate)).length;
+  const pct = scheduled.length? Math.round(doneCount/scheduled.length*100) : 0;
+  const circumference = 226;
+  document.getElementById('ringProgress').setAttribute('stroke-dashoffset', circumference - (circumference*pct/100));
+  document.getElementById('ringPct').textContent = pct+'%';
+  document.getElementById('todayCountLbl').textContent = `${doneCount} of ${scheduled.length} done`;
+  const dObj = new Date(selectedDate+'T00:00:00');
+  document.getElementById('todayDateLbl').textContent = dObj.toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'});
+  document.getElementById('todayHabitCount').textContent = `${scheduled.length} habit${scheduled.length!==1?'s':''}`;
+
+  let best = 0; habits.forEach(h=> best = Math.max(best, streakFor(h.id)));
+  document.getElementById('bestStreakLbl').textContent = best;
+
+  const list = document.getElementById('todayList');
+  list.innerHTML='';
+  if(scheduled.length===0){ list.innerHTML = `<div class="empty">Nothing scheduled for this day.<br>Tap + to add a habit.</div>`; return; }
+  scheduled.forEach(h=>{
+    const done = isDone(h.id, selectedDate);
+    const st = streakFor(h.id);
+    const row = document.createElement('div');
+    row.className='habit';
+    row.innerHTML = `
+      <div class="icon" style="background:${h.color}33;">${h.icon}</div>
+      <div class="info">
+        <div class="name">${escapeHtml(h.name)}</div>
+        <div class="meta">${h.goal? escapeHtml(h.goal)+' · ':''}🔥 ${st} day streak</div>
+      </div>
+      <div class="check ${done?'done':''}" data-id="${h.id}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0a0a0c" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>`;
+    row.querySelector('.check').onclick = ()=> toggleHabit(h.id);
+    list.appendChild(row);
+  });
+}
+
+async function toggleHabit(habitId){
+  const wasTotal = totalCompletions();
+  const done = !isDone(habitId, selectedDate);
+  const existing = logs.find(l=>l.habitId===habitId && l.date===selectedDate);
+  if(existing) existing.done = done; else logs.push({habitId, date:selectedDate, done, count: done?1:0});
+  renderAll();
+
+  if(done){
+    const scheduled = habits.filter(h=>scheduledOn(h, selectedDate));
+    const doneCount = scheduled.filter(h=>isDone(h.id, selectedDate)).length;
+    const remaining = scheduled.length - doneCount;
+    const st = streakFor(habitId);
+    let msg;
+    if(remaining<=0) msg = `All done for today! 🎉 ${st} day streak`;
+    else msg = `Nice! 🔥 ${remaining} more habit${remaining!==1?'s':''} to go`;
+    toast(msg);
+    confettiBurst();
+    const newTotal = totalCompletions();
+    const crossed = MILESTONES.find(m => wasTotal < m && newTotal >= m);
+    if(crossed) setTimeout(()=> showAchievement(crossed), 500);
+  } else {
+    toast('Marked undone');
+  }
+
+  if(apiConnected()) await toggleLogApi(habitId, selectedDate);
+  await syncFromServer(); // confirms the write actually landed; silently corrects the UI if not
+}
+
+/* ---------- achievement modal ---------- */
+function showAchievement(n){
+  document.getElementById('achieveTitle').textContent = ordinalLabel(n);
+  document.getElementById('achieveDesc').textContent = `Complete ${n} habit check-in${n!==1?'s':''} total.`;
+  document.getElementById('achieveBadgeIcon').textContent = n>=100?'🏅':(n>=10?'⭐':'✨');
+  document.getElementById('achieveBackdrop').classList.add('open');
+  confettiBurst();
+}
+function ordinalLabel(n){
+  const s=['th','st','nd','rd'], v=n%100;
+  return n + (s[(v-20)%10]||s[v]||s[0]) + ' Activity';
+}
+document.getElementById('achieveOkBtn').onclick = ()=> document.getElementById('achieveBackdrop').classList.remove('open');
+
+/* ---------- stats ---------- */
+function populateHabitFilter(){
+  const sel = document.getElementById('habitFilter');
+  const cur = sel.value || 'all';
+  sel.innerHTML = '<option value="all">All Habits</option>' + habits.map(h=>`<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
+  sel.value = habits.find(h=>h.id===cur) ? cur : 'all';
+  statsHabitFilter = sel.value;
+}
+
+function activeHabitsForStats(){
+  return statsHabitFilter==='all' ? habits : habits.filter(h=>h.id===statsHabitFilter);
+}
+
+function renderStats(){
+  populateHabitFilter();
+  const hs = activeHabitsForStats();
+  const today = new Date();
+  const range = [];
+  for(let i=statsRange-1;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); range.push(fmtDate(d)); }
+
+  let scoreSum=0, scoreDays=0, totalCheckins=0, perfectDays=0, missedDays=0;
+  let nothing=0, partial=0, perfect=0;
+  const dayBucket = {0:[],1:[],2:[],3:[],4:[],5:[],6:[]};
+
+  range.forEach(ds=>{
+    let sc=0, dn=0;
+    hs.forEach(h=>{ if(scheduledOn(h,ds)){ sc++; if(isDone(h.id,ds)){ dn++; totalCheckins++; } } });
+    if(sc>0){
+      const pct = dn/sc*100;
+      scoreSum+=pct; scoreDays++;
+      dayBucket[new Date(ds+'T00:00:00').getDay()].push(pct);
+      if(dn===0){ nothing++; missedDays++; }
+      else if(dn===sc){ perfect++; perfectDays++; }
+      else partial++;
+    }
+  });
+
+  document.getElementById('statAvgScore').textContent = scoreDays? Math.round(scoreSum/scoreDays)+'%' : '0%';
+  document.getElementById('statTotalCheckins').textContent = totalCheckins;
+  document.getElementById('statPerfectDays').textContent = perfectDays;
+  document.getElementById('statMissedDays').textContent = missedDays;
+
+  // weekly rhythm (Mon..Sun order)
+  const order=[1,2,3,4,5,6,0];
+  const bars = document.getElementById('weekBars'); const labels=document.getElementById('weekLabels');
+  bars.innerHTML=''; labels.innerHTML='';
+  order.forEach(dow=>{
+    const arr = dayBucket[dow];
+    const avg = arr.length? arr.reduce((a,b)=>a+b,0)/arr.length : 0;
+    const b=document.createElement('div'); b.className='bar'; b.style.height=Math.max(4,avg*0.85)+'px'; bars.appendChild(b);
+    const l=document.createElement('span'); l.textContent=DAYS[dow][0]; labels.appendChild(l);
+  });
+
+  // consistency line chart
+  const pts = range.map(ds=>{
+    let sc=0,dn=0;
+    hs.forEach(h=>{ if(scheduledOn(h,ds)){ sc++; if(isDone(h.id,ds)) dn++; } });
+    return sc? (dn/sc*100) : 0;
+  });
+  drawLineChart(pts);
+  document.getElementById('consistPct').textContent = (pts.length? Math.round(pts.reduce((a,b)=>a+b,0)/pts.length):0)+'% avg';
+
+  // performance stacked bar
+  const totalDays = nothing+partial+perfect || 1;
+  document.getElementById('perfBar').innerHTML = `
+    <div style="width:${nothing/totalDays*100}%;background:var(--surface3)"></div>
+    <div style="width:${partial/totalDays*100}%;background:var(--amber)"></div>
+    <div style="width:${perfect/totalDays*100}%;background:var(--teal)"></div>`;
+  document.getElementById('lblNothing').textContent = nothing+' Nothing';
+  document.getElementById('lblPartial').textContent = partial+' Partial';
+  document.getElementById('lblPerfect').textContent = perfect+' Perfect';
+
+  // per habit dot grids
+  const grids = document.getElementById('dotgrids'); grids.innerHTML='';
+  const last14=[]; for(let i=13;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); last14.push(fmtDate(d)); }
+  hs.forEach(h=>{
+    const doneDays = last14.filter(ds=> scheduledOn(h,ds) && isDone(h.id,ds)).length;
+    const schedDays = last14.filter(ds=> scheduledOn(h,ds)).length;
+    const card = document.createElement('div'); card.className='dotgrid-card';
+    card.innerHTML = `<div class="dotgrid-head">
+        <div class="ic" style="background:${h.color}33;">${h.icon}</div>
+        <div class="nm">${escapeHtml(h.name)}</div>
+        <div class="pct">${schedDays? Math.round(doneDays/schedDays*100):0}%</div>
+      </div>
+      <div class="dots">${last14.map(ds=>{
+        const on = scheduledOn(h,ds); const dn = on && isDone(h.id,ds);
+        const bg = dn ? h.color : (on ? 'var(--surface2)' : 'transparent');
+        return `<div class="dot" style="background:${bg}"></div>`;
+      }).join('')}</div>`;
+    card.onclick = ()=> openDetail(h.id);
+    grids.appendChild(card);
+  });
+  if(hs.length===0) grids.innerHTML = `<div class="empty">No habits to show.</div>`;
+}
+
+function drawLineChart(pts){
+  const svg = document.getElementById('lineChart');
+  const w=300,h=120,pad=6;
+  if(pts.length<2){ svg.innerHTML=''; return; }
+  const step = (w-pad*2)/(pts.length-1);
+  const coords = pts.map((p,i)=>[pad+i*step, h-pad-(p/100*(h-pad*2))]);
+  const path = coords.map((c,i)=> (i===0?'M':'L')+c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ');
+  const area = path + ` L${coords[coords.length-1][0]},${h} L${coords[0][0]},${h} Z`;
+  svg.innerHTML = `
+    <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5a36" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ff5a36" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#lg)" stroke="none"/>
+    <path d="${path}" fill="none" stroke="#ff5a36" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/* ---------- habits list ---------- */
+function renderHabitsList(){
+  document.getElementById('habitCount').textContent = habits.length;
+  const list = document.getElementById('habitManageList'); list.innerHTML='';
+  if(habits.length===0){ list.innerHTML = `<div class="empty">No habits yet. Tap + to create your first one.</div>`; return; }
+  habits.forEach(h=>{
+    const row = document.createElement('div'); row.className='habit-manage';
+    const dayLabels = habitDays(h).sort().map(d=>DAYS[d]).join(', ');
+    row.innerHTML = `
+      <div class="icon" style="background:${h.color}33;">${h.icon}</div>
+      <div class="info"><div class="name">${escapeHtml(h.name)}</div><div class="days">🔥 ${streakFor(h.id)} day streak · ${dayLabels||'No days set'}</div></div>
+      <button class="iconbtn" data-edit="${h.id}">✎</button>`;
+    row.querySelector('[data-edit]').onclick = (e)=>{ e.stopPropagation(); openSheet(h); };
+    row.onclick = ()=> openDetail(h.id);
+    list.appendChild(row);
+  });
+}
+
+/* ---------- detail page ---------- */
+function openDetail(habitId){
+  viewingHabitId = habitId; detailTab='progress';
+  switchView('detail');
+  renderDetail();
+}
+function renderDetail(){
+  const h = habits.find(x=>x.id===viewingHabitId);
+  if(!h){ switchView('habits'); return; }
+  document.querySelectorAll('.dtab').forEach(t=>t.classList.toggle('active', t.dataset.dtab===detailTab));
+  document.getElementById('detailProgress').style.display = detailTab==='progress'?'block':'none';
+  document.getElementById('detailAbout').style.display = detailTab==='notes'?'block':'none';
+
+  const st = streakFor(h.id);
+  document.getElementById('dStreakNum').textContent = st;
+  document.getElementById('dStreakMsg').textContent = st>0 ? "You've taken the first steps. Keep that spark alive!" : "Complete it today to start a new streak.";
+
+  const chips = document.getElementById('dWeekChips'); chips.innerHTML='';
+  const today = new Date();
+  for(let i=6;i>=0;i--){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    const ds=fmtDate(d);
+    const on = scheduledOn(h,ds); const done = on && isDone(h.id,ds);
+    const c=document.createElement('div'); c.className='weekchip';
+    c.innerHTML = `<div class="wcircle ${done?'done':''}">${done?'✓':''}</div><div>${DAYS[d.getDay()]}</div>`;
+    chips.appendChild(c);
+  }
+
+  const last30=[]; for(let i=29;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); last30.push(fmtDate(d)); }
+  const complete = last30.filter(ds=>scheduledOn(h,ds)&&isDone(h.id,ds)).length;
+  const missed = last30.filter(ds=>scheduledOn(h,ds)&&!isDone(h.id,ds)&&ds<todayStr()).length;
+  document.getElementById('dComplete').textContent = complete;
+  document.getElementById('dFailed').textContent = missed;
+
+  const last14=[]; for(let i=13;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); last14.push(fmtDate(d)); }
+  document.getElementById('dDots').innerHTML = last14.map(ds=>{
+    const on = scheduledOn(h,ds); const dn = on && isDone(h.id,ds);
+    const bg = dn ? h.color : (on ? 'var(--surface2)' : 'transparent');
+    return `<div class="dot" style="background:${bg}"></div>`;
+  }).join('');
+
+  document.getElementById('aGoal').textContent = h.goal || 'No goal set';
+  document.getElementById('aDays').textContent = habitDays(h).sort().map(d=>DAYS[d]).join(', ') || '—';
+  document.getElementById('aTimes').textContent = (h.timesPerDay||1) + ' time' + ((h.timesPerDay||1)!==1?'s':'') + ' per day';
+  document.getElementById('aReminders').textContent = habitReminders(h).join(', ') || 'None';
+  document.getElementById('aTod').textContent = habitTod(h).map(t=>t[0].toUpperCase()+t.slice(1)).join(', ') || '—';
+  document.getElementById('aChecklist').textContent = habitChecklist(h).join(', ') || 'None';
+  document.getElementById('aDuration').textContent = `Starts ${h.startDate||'—'} · ${h.endDate?('Ends '+h.endDate):'Never ends'}`;
+
+  document.getElementById('topHeader').innerHTML = `<button class="backbtn" id="detailBack">←</button><div style="flex:1;text-align:center;"><div class="eyebrow">Habit</div><div class="greet" style="font-size:20px;">${escapeHtml(h.name)}</div></div><div style="width:38px;"></div>`;
+  document.getElementById('detailBack').onclick = ()=>{ resetHeader(); switchView('habits'); };
+
+  document.getElementById('dResetStreakBtn').onclick = async ()=>{
+    h.streakResetAt = todayStr();
+    renderDetail();
+    if(apiConnected()) await updateHabitApi(h.id, {streakResetAt: h.streakResetAt});
+    await syncFromServer();
+    toast('Streak reset');
+    if(viewingHabitId) renderDetail();
+  };
+  document.getElementById('dEditBtn').onclick = ()=>{ resetHeader(); openSheet(h); };
+}
+document.querySelectorAll('.dtab').forEach(t=> t.onclick = ()=>{ detailTab=t.dataset.dtab; renderDetail(); });
+
+function resetHeader(){
+  document.getElementById('topHeader').innerHTML = `<div><div class="eyebrow">Pulse</div><div class="greet">Keep the <span>streak</span> alive</div></div>`;
+}
+
+/* ---------- milestones ---------- */
+function renderMilestones(){
+  const total = totalCompletions();
+  const grid = document.getElementById('hexGrid'); grid.innerHTML='';
+  let unlockedCount=0;
+  MILESTONES.forEach(n=>{
+    const unlocked = total>=n;
+    if(unlocked) unlockedCount++;
+    const cell = document.createElement('div'); cell.className='hexcell';
+    cell.innerHTML = `<div class="hex ${unlocked?'unlocked':''}">${unlocked? `<div class="n">${n}</div>` : `<div class="lockicon">🔒</div>`}</div>
+      <div class="hexlabel">${ordinalWord(n)} Activity</div>`;
+    grid.appendChild(cell);
+  });
+  document.getElementById('msCount').textContent = `${unlockedCount} of ${MILESTONES.length} unlocked`;
+}
+function ordinalWord(n){
+  const s=['th','st','nd','rd'], v=n%100;
+  return n + (s[(v-20)%10]||s[v]||s[0]);
+}
+
+/* ---------- nav / view switching ---------- */
+function switchView(name){
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(name!=='detail') resetHeader();
+  if(name==='milestones') renderMilestones();
+}
+document.querySelectorAll('.navbtn').forEach(btn=> btn.onclick = ()=> switchView(btn.dataset.view));
+document.getElementById('openMilestones').onclick = ()=> switchView('milestones');
+document.getElementById('rangeFilter').onchange = (e)=>{ statsRange = parseInt(e.target.value); renderStats(); };
+document.getElementById('habitFilter').onchange = (e)=>{ statsHabitFilter = e.target.value; renderStats(); };
+
+function renderAll(){
+  renderDateStrip(); renderToday(); renderStats(); renderHabitsList(); renderMandatory(); renderGoals(); renderDailyReport();
+  if(viewingHabitId) renderDetail();
+}
+
+/* ---------- add/edit sheet ---------- */
+const backdrop = document.getElementById('sheetBackdrop');
+function buildPickers(){
+  document.querySelectorAll('#typeRow .rtbtn').forEach(b=> b.classList.toggle('sel', b.dataset.type===selType));
+  const ir = document.getElementById('iconRow'); ir.innerHTML='';
+  ICONS.forEach(ic=>{ const d=document.createElement('div'); d.className='pick'+(ic===selIcon?' sel':''); d.textContent=ic; d.onclick=()=>{selIcon=ic; buildPickers();}; ir.appendChild(d); });
+  const cr = document.getElementById('colorRow'); cr.innerHTML='';
+  COLORS.forEach(c=>{ const d=document.createElement('div'); d.className='colorpick'+(c===selColor?' sel':''); d.style.background=c; d.onclick=()=>{selColor=c; buildPickers();}; cr.appendChild(d); });
+  const dr = document.getElementById('dayRow'); dr.innerHTML='';
+  DAYS.forEach((dName,i)=>{ const d=document.createElement('div'); d.className='daybtn'+(selDays.includes(i)?' sel':''); d.textContent=dName[0];
+    d.onclick=()=>{ if(selDays.includes(i)) selDays=selDays.filter(x=>x!==i); else selDays.push(i); buildPickers(); };
+    dr.appendChild(d); });
+  document.getElementById('rtEveryday').classList.toggle('sel', repeatMode==='everyday');
+  document.getElementById('rtCustom').classList.toggle('sel', repeatMode==='custom');
+  document.getElementById('dayRow').style.display = repeatMode==='custom' ? 'flex':'none';
+  document.getElementById('tppLabel').textContent = selTimesPerDay + ' time' + (selTimesPerDay!==1?'s':'');
+
+  const rl = document.getElementById('reminderList'); rl.innerHTML='';
+  selReminders.forEach((t,idx)=>{ const c=document.createElement('div'); c.className='chip'; c.innerHTML=`⏰ ${t} <button data-i="${idx}">×</button>`;
+    c.querySelector('button').onclick=()=>{ selReminders.splice(idx,1); buildPickers(); }; rl.appendChild(c); });
+
+  document.querySelectorAll('.todbtn').forEach(b=> b.classList.toggle('sel', selTimeOfDay.includes(b.dataset.tod)));
+
+  const cl = document.getElementById('checklistItems'); cl.innerHTML='';
+  selChecklist.forEach((item,idx)=>{ const r=document.createElement('div'); r.className='checklistrow'; r.innerHTML=`☐ ${escapeHtml(item)} <button data-i="${idx}">×</button>`;
+    r.querySelector('button').onclick=()=>{ selChecklist.splice(idx,1); buildPickers(); }; cl.appendChild(r); });
+
+  document.getElementById('endNever').classList.toggle('sel', endMode==='never');
+  document.getElementById('endOn').classList.toggle('sel', endMode==='on');
+  document.getElementById('endDate').style.display = endMode==='on' ? 'block':'none';
+}
+document.getElementById('rtEveryday').onclick = ()=>{ repeatMode='everyday'; selDays=[0,1,2,3,4,5,6]; buildPickers(); };
+document.getElementById('rtCustom').onclick = ()=>{ repeatMode='custom'; buildPickers(); };
+document.querySelectorAll('#typeRow .rtbtn').forEach(b=> b.onclick = ()=>{ selType = b.dataset.type; buildPickers(); });
+document.getElementById('tppMinus').onclick = ()=>{ selTimesPerDay=Math.max(1,selTimesPerDay-1); buildPickers(); };
+document.getElementById('tppPlus').onclick = ()=>{ selTimesPerDay=Math.min(10,selTimesPerDay+1); buildPickers(); };
+document.getElementById('addReminderBtn').onclick = ()=>{
+  const v = document.getElementById('reminderInput').value; if(!v) return;
+  const label = to12h(v);
+  if(!selReminders.includes(label)) selReminders.push(label);
+  buildPickers();
+};
+function to12h(v){ let [h,m]=v.split(':').map(Number); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+document.querySelectorAll('.todbtn').forEach(b=> b.onclick = ()=>{
+  const t=b.dataset.tod;
+  if(selTimeOfDay.includes(t)) selTimeOfDay=selTimeOfDay.filter(x=>x!==t); else selTimeOfDay.push(t);
+  buildPickers();
+});
+document.getElementById('addChecklistBtn').onclick = ()=>{
+  const inp = document.getElementById('checklistInput'); const v=inp.value.trim();
+  if(!v) return; selChecklist.push(v); inp.value=''; buildPickers();
+};
+document.getElementById('endNever').onclick = ()=>{ endMode='never'; buildPickers(); };
+document.getElementById('endOn').onclick = ()=>{ endMode='on'; if(!selEnd) selEnd=todayStr(); document.getElementById('endDate').value=selEnd; buildPickers(); };
+document.getElementById('endDate').onchange = (e)=>{ selEnd = e.target.value; };
+document.getElementById('startDate').onchange = (e)=>{ selStart = e.target.value; };
+
+function habitToPayload(h){
+  return { name:h.name, icon:h.icon, color:h.color, type:h.type||'building', days: habitDays(h).join(','), goal:h.goal||'',
+    timesPerDay: h.timesPerDay||1, reminders: habitReminders(h).join(','), timeOfDay: habitTod(h).join(','),
+    checklist: habitChecklist(h).join('|'), startDate: h.startDate||'', endDate: h.endDate||'', streakResetAt: h.streakResetAt||'' };
+}
+
+function openSheet(habit){
+  editingId = habit? habit.id : null;
+  document.getElementById('sheetTitle').textContent = habit? 'Edit habit' : 'New habit';
+  document.getElementById('habitName').value = habit? habit.name : '';
+  document.getElementById('habitGoal').value = habit? (habit.goal||'') : '';
+  selType = habit? (habit.type||'building') : 'building';
+  selIcon = habit? habit.icon : ICONS[0];
+  selColor = habit? habit.color : COLORS[0];
+  selDays = habit? habitDays(habit) : [0,1,2,3,4,5,6];
+  repeatMode = (selDays.length===7) ? 'everyday' : 'custom';
+  selTimesPerDay = habit? (parseInt(habit.timesPerDay)||1) : 1;
+  selReminders = habit? habitReminders(habit) : [];
+  selTimeOfDay = habit? habitTod(habit) : ['evening'];
+  if(selTimeOfDay.length===0) selTimeOfDay=['evening'];
+  selChecklist = habit? habitChecklist(habit) : [];
+  selStart = habit? (habit.startDate||todayStr()) : todayStr();
+  document.getElementById('startDate').value = selStart;
+  endMode = habit && habit.endDate ? 'on' : 'never';
+  selEnd = habit? (habit.endDate||'') : '';
+  document.getElementById('endDate').value = selEnd || todayStr();
+  document.getElementById('deleteHabitBtn').style.display = habit? 'block':'none';
+  buildPickers();
+  switchView(document.querySelector('.navbtn.active')?.dataset.view || 'today');
+  backdrop.classList.add('open');
+}
+function closeSheet(){ backdrop.classList.remove('open'); }
+backdrop.onclick = (e)=>{ if(e.target===backdrop) closeSheet(); };
+document.getElementById('fabAdd').onclick = ()=> openSheet(null);
+
+document.getElementById('saveHabitBtn').onclick = async ()=>{
+  const name = document.getElementById('habitName').value.trim();
+  if(!name){ toast('Give your habit a name'); return; }
+  const goal = document.getElementById('habitGoal').value.trim();
+  const habitObj = {
+    name, icon: selIcon, color: selColor, type: selType, days: selDays.join(','), goal,
+    timesPerDay: selTimesPerDay, reminders: selReminders.join(','), timeOfDay: selTimeOfDay.join(','),
+    checklist: selChecklist.join('|'), startDate: selStart, endDate: endMode==='on' ? selEnd : ''
+  };
+
+  if(editingId){
+    const idx = habits.findIndex(h=>h.id===editingId);
+    if(idx>-1) habits[idx] = {...habits[idx], ...habitObj};
+    closeSheet(); renderAll();
+    if(apiConnected()){
+      try{ await updateHabitApi(editingId, habitObj); await syncFromServer(); toast('Habit updated'); }
+      catch(err){ toast('Could not save — '+err.message); }
+    } else toast('Habit updated (demo mode — add API_BASE to save for real)');
+  } else {
+    const tempId = 'h_'+Date.now();
+    habits.push({...habitObj, id:tempId});
+    closeSheet(); renderAll();
+    if(apiConnected()){
+      try{ await createHabitApi(habitObj); await syncFromServer(); toast('Habit created'); }
+      catch(err){ toast('Could not save — '+err.message); }
+    } else toast('Habit created (demo mode — add API_BASE to save for real)');
+  }
+};
+document.getElementById('deleteHabitBtn').onclick = async ()=>{
+  if(!editingId) return;
+  habits = habits.filter(h=>h.id!==editingId);
+  logs = logs.filter(l=>l.habitId!==editingId);
+  const idToDelete = editingId;
+  closeSheet();
+  if(viewingHabitId===editingId){ viewingHabitId=null; switchView('habits'); }
+  renderAll();
+  if(apiConnected()){
+    try{ await deleteHabitApi(idToDelete); await syncFromServer(); toast('Habit deleted'); }
+    catch(err){ toast('Could not delete — '+err.message); }
+  } else toast('Habit deleted (demo mode)');
+};
+
+/* ---------- mandatory % + goals (home page) ---------- */
+let goals = [];
+let editingGoalId = null;
+let selGoalColor = COLORS[0];
+
+function mandatoryStatsFor(dateStr){
+  const mandatory = habits.filter(h=> h.type==='mandatory' && scheduledOn(h, dateStr));
+  const done = mandatory.filter(h=> isDone(h.id, dateStr)).length;
+  const pct = mandatory.length ? Math.round(done/mandatory.length*100) : null;
+  return { total: mandatory.length, done, pct };
+}
+function habitsPctFor(dateStr){
+  const scheduled = habits.filter(h=> scheduledOn(h, dateStr));
+  const done = scheduled.filter(h=> isDone(h.id, dateStr)).length;
+  return scheduled.length ? Math.round(done/scheduled.length*100) : null;
+}
+
+function renderMandatory(){
+  const m = mandatoryStatsFor(selectedDate);
+  document.getElementById('mandatoryCountLbl').textContent = `${m.done}/${m.total}`;
+  document.getElementById('mandatoryPctLbl').textContent = m.total ? `${m.pct}% done` : 'No mandatory tasks';
+  document.getElementById('mandatoryBar').style.width = (m.pct||0) + '%';
+  const dObj = new Date(selectedDate+'T00:00:00');
+  document.getElementById('mandatoryDateLbl').textContent = dObj.toLocaleDateString(undefined,{month:'short', day:'numeric'});
+}
+
+function goalCurrentValue(g){
+  if(g.metric==='mandatoryPct') return mandatoryStatsFor(todayStr()).pct ?? 0;
+  if(g.metric==='habitsPct') return habitsPctFor(todayStr()) ?? 0;
+  return g.manualProgress || 0;
+}
+function renderGoals(){
+  const list = document.getElementById('goalsList');
+  if(goals.length===0){ list.innerHTML = `<div class="empty" style="padding:22px 10px;">No goals yet. Tap + Add to set one.</div>`; return; }
+  list.innerHTML = goals.map(g=>{
+    const current = goalCurrentValue(g);
+    const pct = g.target ? Math.min(100, Math.round(current/g.target*100)) : 0;
+    return `
+    <div class="statcard" style="margin-bottom:10px;cursor:pointer;" data-goal="${g.id}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-weight:600;font-size:14px;">${escapeHtml(g.name)}</span>
+        <span style="color:${g.color};font-weight:700;font-size:13px;">${current}${g.unit?(' '+g.unit):''} / ${g.target}${g.unit?(' '+g.unit):''}</span>
+      </div>
+      <div style="height:7px;background:var(--surface2);border-radius:7px;overflow:hidden;">
+        <div style="height:7px;width:${pct}%;background:${g.color};border-radius:7px;"></div>
+      </div>
+      ${g.metric==='custom' ? `
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="stepbtn" data-goalstep="-1:${g.id}">−</button>
+        <button class="stepbtn" data-goalstep="1:${g.id}">+</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-goal]').forEach(el=> el.addEventListener('click', (e)=>{
+    if(e.target.closest('[data-goalstep]')) return;
+    openGoalSheet(goals.find(g=>g.id===el.dataset.goal));
+  }));
+  list.querySelectorAll('[data-goalstep]').forEach(btn=> btn.onclick = async (e)=>{
+    e.stopPropagation();
+    const [delta, id] = btn.dataset.goalstep.split(':');
+    const g = goals.find(x=>x.id===id);
+    g.manualProgress = Math.max(0, (g.manualProgress||0) + Number(delta));
+    renderGoals();
+    if(apiConnected()){ try{ await updateGoalApi(id, {manualProgress: g.manualProgress}); } catch(err){ toast('Could not save — '+err.message); } }
+  });
+}
+
+async function fetchGoals(){ return apiFetch('/goals'); }
+async function createGoalApi(payload){ return apiFetch('/goals', {method:'POST', body:JSON.stringify(payload)}); }
+async function updateGoalApi(id, payload){ return apiFetch('/goals/'+id, {method:'PUT', body:JSON.stringify(payload)}); }
+async function deleteGoalApi(id){ return apiFetch('/goals/'+id, {method:'DELETE'}); }
+
+async function syncGoalsFromServer(){
+  if(!apiConnected()){ renderGoals(); return; }
+  try{
+    const raw = await fetchGoals();
+    goals = raw.map(g=>({...g, id:g._id}));
+  } catch(err){ toast('Could not load goals — '+err.message); }
+  renderGoals();
+}
+
+function buildGoalColorRow(){
+  const cr = document.getElementById('goalColorRow'); cr.innerHTML='';
+  COLORS.forEach(c=>{ const d=document.createElement('div'); d.className='colorpick'+(c===selGoalColor?' sel':''); d.style.background=c; d.onclick=()=>{selGoalColor=c; buildGoalColorRow();}; cr.appendChild(d); });
+}
+function openGoalSheet(goal){
+  editingGoalId = goal? goal.id : null;
+  document.getElementById('goalSheetTitle').textContent = goal? 'Edit goal' : 'New goal';
+  document.getElementById('goalName').value = goal? goal.name : '';
+  document.getElementById('goalMetric').value = goal? goal.metric : 'mandatoryPct';
+  document.getElementById('goalTarget').value = goal? goal.target : (goal? goal.target : 100);
+  document.getElementById('goalUnit').value = goal? (goal.unit||'') : '';
+  selGoalColor = goal? goal.color : COLORS[Math.floor(Math.random()*COLORS.length)];
+  document.getElementById('deleteGoalBtn').style.display = goal? 'block':'none';
+  buildGoalColorRow();
+  document.getElementById('goalSheetBackdrop').classList.add('open');
+}
+document.getElementById('addGoalBtn').onclick = ()=> openGoalSheet(null);
+document.getElementById('goalSheetBackdrop').onclick = (e)=>{ if(e.target===document.getElementById('goalSheetBackdrop')) document.getElementById('goalSheetBackdrop').classList.remove('open'); };
+document.getElementById('saveGoalBtn').onclick = async ()=>{
+  const name = document.getElementById('goalName').value.trim();
+  const target = Number(document.getElementById('goalTarget').value);
+  if(!name || !target){ toast('Give the goal a name and a target'); return; }
+  const payload = {
+    name, metric: document.getElementById('goalMetric').value, target,
+    unit: document.getElementById('goalUnit').value.trim(), color: selGoalColor, period:'daily',
+  };
+  document.getElementById('goalSheetBackdrop').classList.remove('open');
+  if(editingGoalId){
+    const idx = goals.findIndex(g=>g.id===editingGoalId);
+    if(idx>-1) goals[idx] = {...goals[idx], ...payload};
+    renderGoals();
+    if(apiConnected()){ try{ await updateGoalApi(editingGoalId, payload); await syncGoalsFromServer(); toast('Goal updated'); } catch(err){ toast('Could not save — '+err.message); } }
+    else toast('Goal updated (demo mode — add API_BASE to save for real)');
+  } else {
+    const tempId = 'g_'+Date.now();
+    goals.push({...payload, id:tempId, manualProgress:0});
+    renderGoals();
+    if(apiConnected()){ try{ await createGoalApi(payload); await syncGoalsFromServer(); toast('Goal added'); } catch(err){ toast('Could not save — '+err.message); } }
+    else toast('Goal added (demo mode — add API_BASE to save for real)');
+  }
+};
+document.getElementById('deleteGoalBtn').onclick = async ()=>{
+  if(!editingGoalId) return;
+  goals = goals.filter(g=>g.id!==editingGoalId);
+  document.getElementById('goalSheetBackdrop').classList.remove('open');
+  renderGoals();
+  if(apiConnected()){ try{ await deleteGoalApi(editingGoalId); toast('Goal deleted'); } catch(err){ toast('Could not delete — '+err.message); } }
+  else toast('Goal deleted (demo mode)');
+};
+
+/* ---------- daily report (habits + calories combined) ---------- */
+function reportStatCard(label, value, sub){
+  return `<div class="statcard"><div class="lbl">${label}</div><div class="val" style="font-size:16px;">${value}</div>${sub?`<div style="color:var(--muted);font-size:11px;margin-top:3px;">${sub}</div>`:''}</div>`;
+}
+async function renderDailyReport(){
+  const el = document.getElementById('reportCard');
+  if(!el) return;
+  const date = todayStr();
+  if(apiConnected()){
+    try{
+      const r = await apiFetch('/report/'+date);
+      el.innerHTML = `<div class="statgrid">
+        ${reportStatCard('Habits', r.habits.completed+'/'+r.habits.total+' done', 'Mandatory: '+(r.habits.mandatoryPct??'—')+'% ('+r.habits.mandatoryCompleted+'/'+r.habits.mandatoryTotal+')')}
+        ${reportStatCard('Calories', r.calories.consumed+' in · '+r.calories.burned+' out', 'Goal '+(r.calories.goal??'—')+' · Net '+r.calories.net)}
+        ${reportStatCard('Water', r.water.ml+'ml / '+r.water.goalMl+'ml')}
+        ${reportStatCard('Exercise time', r.exerciseMinutes+' min')}
+      </div>`;
+      return;
+    } catch(err){ /* fall through to local-only view below */ }
+  }
+  const m = mandatoryStatsFor(date), h = habitsPctFor(date);
+  el.innerHTML = `<div class="statcard">
+      <div class="lbl">Habits</div>
+      <div class="val" style="font-size:16px;">${m.total? m.pct+'% mandatory':'—'} · ${h??'—'}% overall</div>
+      <p style="color:var(--muted2);font-size:11.5px;margin-top:6px;">Connect your API (set <code>API_BASE</code>) to include calories, water, and exercise here too.</p>
+    </div>`;
+}
+window.__refreshDailyReport = renderDailyReport;
+
+/* ---------- boot ---------- */
+async function boot(){
+  const connected = apiConnected();
+  document.getElementById('connDot').style.background = connected? 'var(--teal)' : 'var(--amber)';
+  document.getElementById('connStatus').textContent = connected? 'Connected to your Pulse API' : 'Using demo data — add your API URL in the code';
+  if(connected){
+    await syncFromServer();
+  } else {
+    const data = demoData();
+    habits = data.habits; logs = data.logs;
+    renderAll();
+  }
+  await syncGoalsFromServer();
+}
+boot();
+
+/* ================================================================
+   CALORIE TRACKER MODULE — shares the same Pulse API + MongoDB as the
+   habit tracker above (see storeGet/storeSet below). Falls back to
+   window.storage (in-chat preview only, not persisted) when API_BASE
+   isn't set yet.
+================================================================ */
+(function(){
+  const $ = (id)=>document.getElementById(id);
+  const uid = ()=> Math.random().toString(36).slice(2,10);
+  const cToday = ()=> new Date().toISOString().slice(0,10);
+  const cAddDays = (str,n)=> new Date(new Date(str+'T00:00:00').getTime()+n*86400000).toISOString().slice(0,10);
+  const cFmtDate = (str)=>{
+    const t=cToday(), y=cAddDays(t,-1);
+    if(str===t) return 'Today'; if(str===y) return 'Yesterday';
+    return new Date(str+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  };
+  const emptyLog = ()=>({meals:{breakfast:[],lunch:[],dinner:[],snacks:[]}, exercises:[], waterMl:0});
+
+  async function storeGet(key, fallback){
+    if(apiConnected()){
+      try{
+        if(key==='profile') return (await apiFetch('/calories/profile')) ?? fallback;
+        if(key==='weightHistory') return await apiFetch('/calories/weight');
+        if(key.startsWith('log:')) return await apiFetch('/calories/log/'+key.slice(4));
+      } catch(err){ console.error('cal api get failed', err); return fallback; }
+    }
+    try{ const r = await window.storage.get(key, false); return r? JSON.parse(r.value) : fallback; }
+    catch{ return fallback; }
+  }
+  async function storeSet(key, value){
+    if(apiConnected()){
+      try{
+        if(key==='profile') await apiFetch('/calories/profile', {method:'PUT', body:JSON.stringify(value)});
+        else if(key==='weightHistory'){
+          // weightHistory arrives here as the full merged array; only the newest
+          // entry needs saving — the endpoint upserts by date.
+          const latest = value[value.length-1];
+          if(latest) await apiFetch('/calories/weight', {method:'POST', body:JSON.stringify(latest)});
+        }
+        else if(key.startsWith('log:')) await apiFetch('/calories/log/'+key.slice(4), {method:'PUT', body:JSON.stringify(value)});
+        if(window.__refreshDailyReport) window.__refreshDailyReport();
+        return;
+      } catch(err){ console.error('cal api set failed', err); toast('Save failed: '+err.message); return; }
+    }
+    try{ await window.storage.set(key, JSON.stringify(value), false); }
+    catch(e){ console.error('cal storage set failed', e); }
+  }
+
+  const ACTIVITY = [
+    {id:'sedentary',label:'Sedentary — little/no exercise',mult:1.2},
+    {id:'light',label:'Lightly active — 1-3 days/wk',mult:1.375},
+    {id:'moderate',label:'Moderately active — 3-5 days/wk',mult:1.55},
+    {id:'active',label:'Active — 6-7 days/wk',mult:1.725},
+    {id:'veryActive',label:'Very active — hard exercise daily',mult:1.9},
+  ];
+  const GOALS = [
+    {id:'lose',label:'Lose weight',delta:-500},
+    {id:'maintain',label:'Maintain weight',delta:0},
+    {id:'gain',label:'Gain weight',delta:300},
+  ];
+  const MEAL_META = {
+    breakfast:{label:'Breakfast',icon:'☕',color:'var(--amber)'},
+    lunch:{label:'Lunch',icon:'🍽',color:'var(--flame)'},
+    dinner:{label:'Dinner',icon:'🌙',color:'var(--purple)'},
+    snacks:{label:'Snacks',icon:'🍪',color:'var(--teal)'},
+  };
+  const EX_PRESETS = [
+    {id:'walk',label:'Walking',met:3.5,icon:'🚶'},{id:'run',label:'Running',met:8.3,icon:'🏃'},
+    {id:'cycle',label:'Cycling',met:6.0,icon:'🚴'},{id:'gym',label:'Weight training',met:5.0,icon:'🏋️'},
+    {id:'yoga',label:'Yoga',met:3.0,icon:'🧘'},{id:'swim',label:'Swimming',met:7.0,icon:'🏊'},
+  ];
+
+  let profile = null;
+  let weightHistory = [];
+  let date = cToday();
+  let log = emptyLog();
+  let editingMealKey = null;
+  let exPreset = EX_PRESETS[0];
+  let period = 'week';
+  let calBooted = false;
+
+  function computeGoalFields(f, customGoal){
+    const bmr = f.gender==='male'
+      ? 10*f.weightKg + 6.25*f.heightCm - 5*f.age + 5
+      : 10*f.weightKg + 6.25*f.heightCm - 5*f.age - 161;
+    const mult = ACTIVITY.find(a=>a.id===f.activity).mult;
+    const tdee = bmr*mult;
+    const delta = GOALS.find(g=>g.id===f.goal).delta;
+    const suggested = Math.round((tdee+delta)/10)*10;
+    const calorieGoal = customGoal ? Number(customGoal) : suggested;
+    return {
+      bmr:Math.round(bmr), tdee:Math.round(tdee), suggestedGoal:suggested, calorieGoal,
+      proteinG:Math.round(calorieGoal*0.3/4), carbG:Math.round(calorieGoal*0.4/4), fatG:Math.round(calorieGoal*0.3/9),
+    };
+  }
+
+  function fillProfileSheet(){
+    $('pfActivity').innerHTML = ACTIVITY.map(a=>`<option value="${a.id}">${a.label}</option>`).join('');
+    $('pfGoal').innerHTML = GOALS.map(g=>`<option value="${g.id}">${g.label}</option>`).join('');
+    const f = profile || {gender:'female',age:28,heightCm:165,weightKg:60,activity:'moderate',goal:'maintain',waterGoalMl:2000};
+    $('pfAge').value = profile? f.age : '';
+    $('pfHeight').value = profile? f.heightCm : '';
+    $('pfWeight').value = profile? f.weightKg : '';
+    $('pfFemaleBtn').classList.toggle('sel', f.gender!=='male');
+    $('pfMaleBtn').classList.toggle('sel', f.gender==='male');
+    $('pfActivity').value = f.activity;
+    $('pfGoal').value = f.goal;
+    $('pfWaterGoal').value = f.waterGoalMl;
+    $('pfCustomGoal').value = profile? profile.calorieGoal : '';
+    $('calSettingsTitle').textContent = profile? 'Edit profile & goals' : 'Set up your goal';
+    updateSuggested();
+  }
+  function readProfileForm(){
+    return {
+      gender: $('pfMaleBtn').classList.contains('sel') ? 'male' : 'female',
+      age: Number($('pfAge').value)||0, heightCm: Number($('pfHeight').value)||0, weightKg: Number($('pfWeight').value)||0,
+      activity: $('pfActivity').value, goal: $('pfGoal').value, waterGoalMl: Number($('pfWaterGoal').value)||2000,
+    };
+  }
+  function updateSuggested(){
+    const f = readProfileForm();
+    if(!f.age||!f.heightCm||!f.weightKg){ $('pfSuggested').textContent='—'; return; }
+    const c = computeGoalFields(f, null);
+    $('pfSuggested').textContent = c.suggestedGoal;
+  }
+  ['pfAge','pfHeight','pfWeight','pfActivity','pfGoal'].forEach(id=> $(id).addEventListener('input', updateSuggested));
+  $('pfFemaleBtn').onclick = ()=>{ $('pfFemaleBtn').classList.add('sel'); $('pfMaleBtn').classList.remove('sel'); updateSuggested(); };
+  $('pfMaleBtn').onclick = ()=>{ $('pfMaleBtn').classList.add('sel'); $('pfFemaleBtn').classList.remove('sel'); updateSuggested(); };
+
+  $('saveProfileBtn').onclick = async ()=>{
+    const f = readProfileForm();
+    if(!f.age||!f.heightCm||!f.weightKg){ toast('Fill in age, height and weight'); return; }
+    const customGoal = $('pfCustomGoal').value ? Number($('pfCustomGoal').value) : null;
+    const c = computeGoalFields(f, customGoal);
+    profile = {...f, ...c};
+    await storeSet('profile', profile);
+    $('calSettingsBackdrop').classList.remove('open');
+    toast('Goal saved');
+    renderDiary();
+  };
+
+  function openProfileSheet(){ fillProfileSheet(); $('calSettingsBackdrop').classList.add('open'); }
+  $('calSettingsBtn').onclick = openProfileSheet;
+  document.querySelectorAll('#calSettingsBackdrop, #foodSheetBackdrop, #exerciseSheetBackdrop, #weightSheetBackdrop').forEach(bd=>{
+    bd.onclick = (e)=>{ if(e.target===bd) bd.classList.remove('open'); };
+  });
+
+  /* ---------- diary ---------- */
+  async function loadDay(){
+    log = await storeGet('log:'+date, emptyLog());
+    renderDiary();
+  }
+  function mealTotal(){ return Object.values(log.meals).flat().reduce((s,it)=>s+it.calories,0); }
+  function exerciseTotal(){ return log.exercises.reduce((s,e)=>s+e.calories,0); }
+  function macroSum(){ return Object.values(log.meals).flat().reduce((s,it)=>({protein:s.protein+it.protein,carbs:s.carbs+it.carbs,fat:s.fat+it.fat}),{protein:0,carbs:0,fat:0}); }
+
+  function renderDiary(){
+    if(!profile) return;
+    $('calDateLbl').textContent = cFmtDate(date);
+    const food = mealTotal(), burn = exerciseTotal();
+    const net = food - burn;
+    const remaining = profile.calorieGoal - net;
+    const pct = Math.max(0, Math.min(1, net/profile.calorieGoal));
+    const circumference = 226;
+    $('calRingProgress').setAttribute('stroke-dashoffset', circumference - circumference*pct);
+    $('calRingProgress').setAttribute('stroke', remaining<0 ? 'var(--danger)' : 'var(--amber)');
+    $('calRingLbl').innerHTML = `${Math.abs(remaining)}<div style="font-size:9px;color:var(--muted);font-weight:600;">${remaining<0?'OVER':'LEFT'}</div>`;
+    $('calRemainingLbl').textContent = (remaining<0?'Over by ':'')+Math.abs(remaining)+' cal';
+    $('calBreakdownLbl').textContent = `Goal ${profile.calorieGoal} · Food ${food} · Exercise ${burn}`;
+
+    const ms = macroSum();
+    const macros = [
+      {label:'Protein',val:ms.protein,goal:profile.proteinG,color:'var(--danger)'},
+      {label:'Carbs',val:ms.carbs,goal:profile.carbG,color:'var(--teal)'},
+      {label:'Fat',val:ms.fat,goal:profile.fatG,color:'var(--amber)'},
+    ];
+    $('macroGrid').innerHTML = macros.map(m=>`
+      <div class="statcard" style="padding:12px;">
+        <div class="lbl" style="margin-top:0;">${m.label}</div>
+        <div class="val" style="font-size:15px;margin:4px 0 6px;">${m.val}<span style="color:var(--muted2);font-size:11px;">/${m.goal}g</span></div>
+        <div style="height:4px;background:var(--surface2);border-radius:4px;"><div style="height:4px;border-radius:4px;width:${Math.min(100,(m.val/m.goal)*100)}%;background:${m.color};"></div></div>
+      </div>`).join('');
+
+    $('mealSections').innerHTML = Object.keys(MEAL_META).map(k=>{
+      const meta = MEAL_META[k], items = log.meals[k], total = items.reduce((s,i)=>s+i.calories,0);
+      return `
+      <div class="meal-card">
+        <div class="meal-head" data-meal="${k}">
+          <div class="mh-left"><div class="mh-icon" style="background:${meta.color}22;">${meta.icon}</div>
+            <div><div class="mh-name">${meta.label}</div><div class="mh-count">${items.length} item${items.length!==1?'s':''}</div></div></div>
+          <div style="display:flex;align-items:center;gap:8px;"><span style="color:${meta.color};font-weight:700;font-size:14px;">${total}</span><span style="color:var(--muted2);">⌄</span></div>
+        </div>
+        <div class="meal-body" id="mealbody-${k}">
+          ${items.map(it=>`
+            <div class="food-row">
+              <div><div class="fname">${escapeHtmlCal(it.name)}</div><div class="fmacros">P ${it.protein}g · C ${it.carbs}g · F ${it.fat}g</div></div>
+              <div style="display:flex;align-items:center;"><span class="fcal">${it.calories} cal</span><button class="fdel" data-del="${k}:${it.id}">✕</button></div>
+            </div>`).join('')}
+          <button class="dash-add" style="color:${meta.color};" data-addmeal="${k}">+ Add food</button>
+        </div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('.meal-head').forEach(h=> h.onclick = ()=>{
+      const body = $('mealbody-'+h.dataset.meal); body.classList.toggle('open');
+    });
+    document.querySelectorAll('[data-addmeal]').forEach(b=> b.onclick=(e)=>{ e.stopPropagation(); openFoodSheet(b.dataset.addmeal); });
+    document.querySelectorAll('[data-del]').forEach(b=> b.onclick = async ()=>{
+      const [mk,id] = b.dataset.del.split(':');
+      log.meals[mk] = log.meals[mk].filter(i=>i.id!==id);
+      await storeSet('log:'+date, log); renderDiary();
+    });
+    document.querySelectorAll('#mealbody-breakfast, #mealbody-lunch, #mealbody-dinner, #mealbody-snacks').forEach(el=> el.classList.add('open'));
+
+    $('exerciseCard').innerHTML = log.exercises.length===0
+      ? `<p style="color:var(--muted2);font-size:12.5px;">No exercise logged today.</p>`
+      : log.exercises.map(ex=>`
+        <div class="food-row" style="border-top:none;padding-top:2px;">
+          <div class="fname">${escapeHtmlCal(ex.name)}${ex.minutes?` · ${ex.minutes} min`:''}</div>
+          <div style="display:flex;align-items:center;"><span class="fcal" style="color:var(--purple);">+${ex.calories} cal</span><button class="fdel" data-exdel="${ex.id}">✕</button></div>
+        </div>`).join('');
+    document.querySelectorAll('[data-exdel]').forEach(b=> b.onclick = async ()=>{
+      log.exercises = log.exercises.filter(e=>e.id!==b.dataset.exdel);
+      await storeSet('log:'+date, log); renderDiary();
+    });
+
+    const waterGoalGlasses = Math.round(profile.waterGoalMl/250);
+    const waterGlasses = Math.round(log.waterMl/250);
+    $('waterCountLbl').textContent = `${waterGlasses}/${waterGoalGlasses} glasses`;
+    $('waterDots').innerHTML = Array.from({length:waterGoalGlasses}).map((_,i)=>`<div class="waterdot ${i<waterGlasses?'filled':''}" data-glass="${i}">${i<waterGlasses?'💧':''}</div>`).join('');
+    document.querySelectorAll('[data-glass]').forEach(d=> d.onclick = async ()=>{
+      const i = Number(d.dataset.glass);
+      log.waterMl = Math.max(0, (i<waterGlasses ? i : i+1)*250);
+      await storeSet('log:'+date, log); renderDiary();
+    });
+  }
+  $('waterMinus').onclick = async ()=>{ log.waterMl = Math.max(0, log.waterMl-250); await storeSet('log:'+date, log); renderDiary(); };
+  $('waterPlus').onclick = async ()=>{ log.waterMl = log.waterMl+250; await storeSet('log:'+date, log); renderDiary(); };
+  $('calPrevDay').onclick = ()=>{ date = cAddDays(date,-1); loadDay(); };
+  $('calNextDay').onclick = ()=>{ if(date!==cToday()){ date = cAddDays(date,1); loadDay(); } };
+
+  function escapeHtmlCal(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  /* ---------- food sheet ---------- */
+  function openFoodSheet(mealKey){
+    editingMealKey = mealKey;
+    $('foodSheetTitle').textContent = 'Add to '+MEAL_META[mealKey].label;
+    ['foodName','foodCal','foodProtein','foodCarbs','foodFat'].forEach(id=> $(id).value='');
+    $('foodSheetBackdrop').classList.add('open');
+  }
+  $('saveFoodBtn').onclick = async ()=>{
+    const name = $('foodName').value.trim(), cal = $('foodCal').value;
+    if(!name || !cal){ toast('Add a name and calories'); return; }
+    log.meals[editingMealKey].push({
+      id:uid(), name, calories:Number(cal)||0,
+      protein:Number($('foodProtein').value)||0, carbs:Number($('foodCarbs').value)||0, fat:Number($('foodFat').value)||0,
+    });
+    await storeSet('log:'+date, log);
+    $('foodSheetBackdrop').classList.remove('open');
+    renderDiary(); toast('Food added');
+  };
+
+  /* ---------- exercise sheet ---------- */
+  function buildExPresetGrid(){
+    $('exPresetGrid').innerHTML = EX_PRESETS.map(p=>`<div class="presetbtn ${p.id===exPreset.id?'sel':''}" data-ex="${p.id}">${p.icon} ${p.label}</div>`).join('');
+    document.querySelectorAll('[data-ex]').forEach(b=> b.onclick=()=>{ exPreset = EX_PRESETS.find(p=>p.id===b.dataset.ex); buildExPresetGrid(); updateExPreview(); });
+  }
+  function updateExPreview(){
+    const mins = Number($('exMinutes').value)||0;
+    const w = profile? profile.weightKg : 65;
+    const cal = Math.round(exPreset.met * w * (mins/60));
+    $('exCalPreview').textContent = cal+' cal';
+  }
+  $('exMinutes').addEventListener('input', updateExPreview);
+  $('addExerciseBtn').onclick = ()=>{ buildExPresetGrid(); updateExPreview(); $('exerciseSheetBackdrop').classList.add('open'); };
+  $('saveExerciseBtn').onclick = async ()=>{
+    const mins = Number($('exMinutes').value)||0;
+    const w = profile? profile.weightKg : 65;
+    const cal = Math.round(exPreset.met * w * (mins/60));
+    log.exercises.push({id:uid(), name:exPreset.label, minutes:mins, calories:cal});
+    await storeSet('log:'+date, log);
+    $('exerciseSheetBackdrop').classList.remove('open');
+    renderDiary(); toast('Exercise logged');
+  };
+
+  /* ---------- weight ---------- */
+  $('logWeightBtn').onclick = ()=>{ $('weightInput').value = profile? profile.weightKg : ''; $('weightSheetBackdrop').classList.add('open'); };
+  $('saveWeightBtn').onclick = async ()=>{
+    const kg = Number($('weightInput').value);
+    if(!kg){ toast('Enter a weight'); return; }
+    const entry = {date:cToday(), kg};
+    weightHistory = [...weightHistory.filter(w=>w.date!==entry.date), entry];
+    await storeSet('weightHistory', weightHistory);
+    profile.weightKg = kg;
+    await storeSet('profile', profile);
+    $('weightSheetBackdrop').classList.remove('open');
+    toast('Weight logged'); renderInsights();
+  };
+
+  /* ---------- insights ---------- */
+  document.querySelectorAll('.segbtn').forEach(b=> b.onclick=()=>{ period=b.dataset.period; document.querySelectorAll('.segbtn').forEach(x=>x.classList.toggle('sel',x===b)); renderInsights(); });
+
+  async function fetchRange(days){
+    const out=[];
+    for(let i=days-1;i>=0;i--){
+      const d = cAddDays(cToday(),-i);
+      const dlog = await storeGet('log:'+d, emptyLog());
+      const items = Object.values(dlog.meals).flat();
+      out.push({
+        date:d,
+        consumed: items.reduce((s,it)=>s+it.calories,0),
+        burned: dlog.exercises.reduce((s,e)=>s+e.calories,0),
+        protein: items.reduce((s,it)=>s+it.protein,0),
+        carbs: items.reduce((s,it)=>s+it.carbs,0),
+        fat: items.reduce((s,it)=>s+it.fat,0),
+      });
+    }
+    return out;
+  }
+
+  async function renderInsights(){
+    if(!profile) return;
+    const days = period==='week' ? 7 : 30;
+    const range = await fetchRange(days);
+    const totals = range.reduce((s,d)=>({consumed:s.consumed+d.consumed,burned:s.burned+d.burned,protein:s.protein+d.protein,carbs:s.carbs+d.carbs,fat:s.fat+d.fat}),{consumed:0,burned:0,protein:0,carbs:0,fat:0});
+    const net = totals.consumed - totals.burned;
+    const avg = Math.round(totals.consumed/(range.length||1));
+
+    $('insightSummary').innerHTML = `
+      <div class="statcard"><div class="val" style="color:var(--amber);">${totals.consumed.toLocaleString()}</div><div class="lbl">Consumed</div></div>
+      <div class="statcard"><div class="val" style="color:var(--purple);">${totals.burned.toLocaleString()}</div><div class="lbl">Burned</div></div>
+      <div class="statcard"><div class="val" style="color:${net>profile.calorieGoal*range.length?'var(--danger)':'var(--text)'};">${net.toLocaleString()}</div><div class="lbl">Net total</div></div>
+      <div class="statcard"><div class="val">${avg.toLocaleString()}</div><div class="lbl">Avg / day</div></div>`;
+
+    let buckets;
+    if(period==='week'){
+      buckets = range.map(d=>({label:new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'narrow'}), consumed:d.consumed, burned:d.burned}));
+    } else {
+      buckets = [];
+      for(let w=0; w<Math.ceil(range.length/7); w++){
+        const chunk = range.slice(w*7, w*7+7);
+        buckets.push({label:'W'+(w+1), consumed:chunk.reduce((s,d)=>s+d.consumed,0), burned:chunk.reduce((s,d)=>s+d.burned,0)});
+      }
+    }
+    const maxVal = Math.max(1, ...buckets.map(b=>Math.max(b.consumed,b.burned)));
+    $('insightBars').innerHTML = buckets.map(b=>`
+      <div style="flex:1;display:flex;gap:2px;align-items:flex-end;height:100%;">
+        <div class="bar" style="height:${Math.max(4,(b.consumed/maxVal)*90)}px;background:linear-gradient(180deg,var(--amber),var(--flame));"></div>
+        <div class="bar" style="height:${Math.max(4,(b.burned/maxVal)*90)}px;background:linear-gradient(180deg,var(--purple),#5a3fc9);"></div>
+      </div>`).join('');
+    $('insightBarLabels').innerHTML = buckets.map(b=>`<span>${b.label}</span>`).join('');
+
+    const kcal = {protein: totals.protein*4, carbs: totals.carbs*4, fat: totals.fat*9};
+    const kcalTotal = kcal.protein+kcal.carbs+kcal.fat || 1;
+    if(kcalTotal>1){
+      $('macroSplitCard').innerHTML = `
+        <div class="stackbar">
+          <div style="width:${kcal.protein/kcalTotal*100}%;background:var(--danger);"></div>
+          <div style="width:${kcal.carbs/kcalTotal*100}%;background:var(--teal);"></div>
+          <div style="width:${kcal.fat/kcalTotal*100}%;background:var(--amber);"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--danger)"></i>Protein ${Math.round(kcal.protein/kcalTotal*100)}%</span>
+          <span><i style="background:var(--teal)"></i>Carbs ${Math.round(kcal.carbs/kcalTotal*100)}%</span>
+          <span><i style="background:var(--amber)"></i>Fat ${Math.round(kcal.fat/kcalTotal*100)}%</span>
+        </div>`;
+    } else {
+      $('macroSplitCard').innerHTML = `<p style="color:var(--muted2);font-size:12.5px;">Log some food to see your macro split.</p>`;
+    }
+
+    $('weightCard').innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="font-size:20px;">⚖️</span><span class="val" style="font-size:20px;">${profile.weightKg} kg</span><span class="lbl" style="margin:0;">current</span></div>
+      ${weightHistory.length===0 ? `<p style="color:var(--muted2);font-size:12.5px;">No entries yet — log your weight to see trends.</p>` :
+        weightHistory.slice(-6).reverse().map(w=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;"><span style="color:var(--muted);">${cFmtDate(w.date)}</span><span style="font-weight:600;">${w.kg} kg</span></div>`).join('')}`;
+  }
+
+  /* ---------- calorie sub-nav (diary / insights) ---------- */
+  document.querySelectorAll('#calRoot [data-calview]').forEach(btn=> btn.onclick = ()=>{
+    document.querySelectorAll('#calRoot [data-calview]').forEach(b=>b.classList.toggle('active', b===btn));
+    document.querySelectorAll('#calRoot .view').forEach(v=>v.classList.remove('active'));
+    $('calview-'+btn.dataset.calview).classList.add('active');
+    if(btn.dataset.calview==='insights') renderInsights();
+  });
+
+  /* ---------- boot / mode switch ---------- */
+  async function calBoot(){
+    if(calBooted) return; calBooted = true;
+    profile = await storeGet('profile', null);
+    weightHistory = await storeGet('weightHistory', []);
+    if(!profile){ openProfileSheet(); }
+    await loadDay();
+  }
+
+  window.__openCalories = function(){
+    calBoot();
+  };
+})();
+
+document.getElementById('modeHabitsBtn').onclick = ()=>{
+  document.getElementById('habitsRoot').style.display = '';
+  document.getElementById('calRoot').style.display = 'none';
+  document.getElementById('modeHabitsBtn').classList.add('sel');
+  document.getElementById('modeCalBtn').classList.remove('sel','cal');
+  if(window.__refreshDailyReport) window.__refreshDailyReport();
+};
+document.getElementById('modeCalBtn').onclick = ()=>{
+  document.getElementById('habitsRoot').style.display = 'none';
+  document.getElementById('calRoot').style.display = '';
+  document.getElementById('modeCalBtn').classList.add('sel','cal');
+  document.getElementById('modeHabitsBtn').classList.remove('sel');
+  window.__openCalories();
+};
+</script>
+</body>
+</html>
